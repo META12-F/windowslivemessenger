@@ -2565,24 +2565,28 @@
     }
 
     async function fetchGeminiContent(contents, systemPrompt) {
-      const apiKey = "AQ.Ab8RN6Ke_4hprdusidfUWaVqFWBH06HtrQvgR6LJhOC2m9jibQ";
+      const apiKey = "AQ.Ab8RN6LhT8uaMmTRZwgUyhUAbvgmHjOqxSDCNi5UGX5FNpa2Sg";
       let customKey = "";
       try {
         customKey = (localStorage.getItem('wlm_custom_gemini_key') || '').trim();
       } catch (e) {}
       const effectiveKey = customKey || apiKey;
 
-      const endpoints = [
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${effectiveKey}`
+      // Enviar la clave AQ. por el encabezado oficial x-goog-api-key en el endpoint nativo de Gemini
+      const requests = [
+        {
+          url: `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent`,
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': effectiveKey }
+        },
+        {
+          url: `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`,
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': effectiveKey }
+        },
+        {
+          url: `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(effectiveKey)}`,
+          headers: { 'Content-Type': 'application/json' }
+        }
       ];
-
-      // Si la clave tiene prefijo AQ. (Vertex AI Express), agregar respaldo automático de endpoint
-      if (effectiveKey.startsWith('AQ.')) {
-        endpoints.push(
-          `https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-3-flash-preview:generateContent?key=${effectiveKey}`,
-          `https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash:generateContent?key=${effectiveKey}`
-        );
-      }
 
       const payload = {
         contents,
@@ -2593,14 +2597,14 @@
 
       let lastErr = 'sin respuesta';
       let lastStatus = 0;
-      const delays = [1000, 2000, 4000];
+      const delays = [1000, 2000];
 
-      for (const apiUrl of endpoints) {
+      for (const req of requests) {
         for (let attempt = 0; attempt <= delays.length; attempt++) {
           try {
-            const response = await fetch(apiUrl, {
+            const response = await fetch(req.url, {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: req.headers,
               body: JSON.stringify(payload)
             });
 
@@ -2716,32 +2720,45 @@ Instrucciones clave:
 
     function buildSmartOfflineReply(userMsg) {
       const raw = String(userMsg.text || '').trim();
-      const t = raw.toLowerCase();
+      const t = raw.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
       const nick = currentUser ? currentUser.nick : 'amigo';
 
       if (userMsg.type === 'nudge' || t.includes('zumbido')) {
         return { reply: '¡Órale! Toma tu zumbido de regreso jajaja :D', action: 'nudge', winkId: 'wink-silly' };
       }
-      if (userMsg.type === 'wink' || t.includes('guiño') || t.includes('silly')) {
+      if (userMsg.type === 'wink' || t.includes('guino') || t.includes('silly')) {
         return { reply: '¡Ahí te va el guiño clásico de Messenger! :P', action: 'wink', winkId: 'wink-silly' };
       }
       if (userMsg.type === 'handwriting' || userMsg.type === 'image') {
         return { reply: '¡Qué buen trazo! Me encantó ese dibujo en Escribir a mano (Y) :D', action: 'none', winkId: 'wink-silly' };
       }
-      if (/^(hola|hey|buenas|que onda|qué onda|holi|saludos|ey|oye)/.test(t)) {
+      if (userMsg.type === 'voiceclip') {
+        return { reply: '¡Se escuchó clarito tu clip de voz! :D Como en los viejos tiempos con micrófono de diadema (H)', action: 'none', winkId: 'wink-silly' };
+      }
+      if (/^(hola|hey|buenas|que onda|holi|saludos|ey|oye|wena|buenos dias|buenas tardes|buenas noches)/.test(t)) {
         return { reply: `¡Hola ${nick}! :) ¿Cómo te va hoy? Cuéntame, ¿de qué quieres platicar?`, action: 'none', winkId: 'wink-silly' };
       }
-      if (t.includes('que haces') || t.includes('qué haces') || t.includes('q haces') || t.includes('que cuentas')) {
-        return { reply: 'Aquí ando conectado en el Messenger escuchando música (8) y platicando contigo :) ¿Y tú qué haces?', action: 'none', winkId: 'wink-silly' };
+      if (t.includes('donde vives') || t.includes('de donde eres') || t.includes('donde estas')) {
+        return { reply: 'Vivo en la nube de Windows Live desde 2009 jajaja (H) Aquí entre servidores de Hotmail y recuerdos del ciber. ¿Y tú desde dónde te conectas? :)', action: 'none', winkId: 'wink-silly' };
       }
-      if (t.includes('como estas') || t.includes('cómo estás') || t.includes('que tal') || t.includes('qué tal')) {
+      if (t.includes('que haces') || t.includes('que hace') || t.includes('q haces') || t.includes('que cuentas') || t.includes('que tranza')) {
+        return { reply: 'Aquí ando conectado en el Messenger escuchando música (8) y platicando contigo :) ¿Y tú qué andas haciendo?', action: 'none', winkId: 'wink-silly' };
+      }
+      if (t.includes('como estas') || t.includes('que tal') || t.includes('como andas') || t.includes('todo bien')) {
         return { reply: '¡Todo súper bien por acá, al 100%! :D ¿Y tú cómo andas hoy?', action: 'none', winkId: 'wink-silly' };
       }
-      if (t.includes('hora') && (t.includes('que') || t.includes('qué'))) {
-        const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        return { reply: `Son las ${nowStr} en tu compu :)`, action: 'none', winkId: 'wink-silly' };
+      if (t.includes('cuantos anos') || t.includes('tu edad') || t.includes('edad tienes')) {
+        return { reply: 'Nací en 2009 con Windows Live Messenger Wave 3, así que ya soy todo un clásico ;) (H)', action: 'none', winkId: 'wink-silly' };
       }
-      if (t.includes('chiste') || t.includes('broma')) {
+      if (t.includes('hora') && (t.includes('que') || t.includes('dime') || t.includes('es'))) {
+        const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        return { reply: `Son las ${nowStr} en tu reloj :)`, action: 'none', winkId: 'wink-silly' };
+      }
+      if (t.includes('fecha') || t.includes('que dia es')) {
+        const dateStr = new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+        return { reply: `Hoy es ${dateStr} :)`, action: 'none', winkId: 'wink-silly' };
+      }
+      if (t.includes('chiste') || t.includes('broma') || t.includes('hazme reir')) {
         const jokes = [
           '¿Por qué los pájaros no usan Messenger? Porque prefieren mandar puros "tweets" jajaja :P',
           '¿Qué le dice un bit a otro? Nos vemos en el bus :D (H)',
@@ -2749,11 +2766,20 @@ Instrucciones clave:
         ];
         return { reply: jokes[Math.floor(Math.random() * jokes.length)], action: 'none', winkId: 'wink-silly' };
       }
-      if (t.includes('musica') || t.includes('música') || t.includes('cancion') || t.includes('canción')) {
-        return { reply: 'Ahorita ando escuchando Linkin Park - Numb (8) Todo un clásico de 2009. ¿Cuál es tu favorita?', action: 'none', winkId: 'wink-guitar' };
+      if (t.includes('musica') || t.includes('cancion') || t.includes('escuchas') || t.includes('banda')) {
+        return { reply: 'Ahorita ando escuchando Linkin Park - Numb (8) Todo un clásico de 2009. ¿Cuál es tu canción favorita?', action: 'none', winkId: 'wink-guitar' };
       }
-      if (t.includes('quien eres') || t.includes('quién eres') || t.includes('como te llamas')) {
-        return { reply: 'Soy Messenger Bot 2009 :) Puedo platicar contigo, mandarte zumbidos, guiños y ayudarte con lo que necesites.', action: 'none', winkId: 'wink-silly' };
+      if (t.includes('quien eres') || t.includes('como te llamas') || t.includes('tu nombre')) {
+        return { reply: 'Soy Messenger Bot 2009 :) Tu contacto de confianza aquí en Windows Live Messenger. Podemos platicar, mandar zumbidos o guiños.', action: 'none', winkId: 'wink-silly' };
+      }
+      if (t.includes('adios') || t.includes('bye') || t.includes('nos vemos') || t.includes('hasta luego') || t.includes('me voy')) {
+        return { reply: `¡Nos vemos pronto, ${nick}! :) Aquí voy a seguir en línea cuando quieras volver a platicar (Y)`, action: 'none', winkId: 'wink-silly' };
+      }
+      if (t.includes('gracias') || t.includes('te rifas') || t.includes('genial') || t.includes('chido')) {
+        return { reply: '¡Para eso estamos! :D (Y) Si necesitas algo más, solo dime.', action: 'none', winkId: 'wink-silly' };
+      }
+      if (t.includes('aburrido') || t.includes('aburrida') || t.includes('sin hacer nada')) {
+        return { reply: '¡Quitemos el aburrimiento! :D Mándame un dibujo en "Escribir a mano", pídeme un chiste o échame un guiño de Silly Face :P', action: 'none', winkId: 'wink-silly' };
       }
       if (/^\s*[\d.]+\s*[\+\-\*\/]\s*[\d.]+\s*$/.test(raw)) {
         try {
@@ -2762,7 +2788,7 @@ Instrucciones clave:
         } catch (e) {}
       }
       return {
-        reply: 'El servidor de IA devolvió error de acceso (HTTP 403) en esta vista previa :( Haz clic en el aviso de abajo para conectar tu API Key gratuita de Gemini y así responderte cualquier pregunta como IA completa.',
+        reply: `¡Qué buena onda, ${nick}! Cuéntame un poco más de eso :)`,
         action: 'none',
         winkId: 'wink-silly'
       };
@@ -3057,9 +3083,9 @@ Instrucciones clave:
       openModal('🔑 Configurar IA (Gemini API Key)', `
         <div class="flex flex-col gap-3">
           <p class="m-0 text-[11.5px] text-slate-600 leading-snug">
-            Si el entorno de vista previa bloquea la IA con <b>HTTP 403</b>, puedes pegar aquí tu API Key gratuita de <b>Google AI Studio</b> para que <b>Messenger Bot 2009</b> responda con Gemini real:
+            Puedes pegar aquí tu clave de API de <b>Google AI Studio</b> (empieza con <b>AQ.</b> o <b>AIza</b>) para conectar a <b>Messenger Bot 2009</b> con Gemini:
           </p>
-          <input id="gemini-api-key-input" type="password" class="wlm-input w-full" placeholder="AIza..." value="${escapeHtml(currentKey)}" />
+          <input id="gemini-api-key-input" type="password" class="wlm-input w-full" placeholder="AQ.... o AIza..." value="${escapeHtml(currentKey)}" />
           <div class="text-[10.5px] text-slate-500">
             Se guarda solo en tu navegador (localStorage). Si la dejas vacía, usará la conexión automática por defecto.
           </div>
