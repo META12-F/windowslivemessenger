@@ -2500,13 +2500,15 @@
     /* ------------------------------------------------------------------------
        10. MESSENGER BOT 2009 CON INTELIGENCIA ARTIFICIAL (GEMINI)
        ------------------------------------------------------------------------ */
-    function setBotTypingIndicator(isTyping) {
+    function setBotTypingIndicator(isTyping, customStatusText = '') {
       const chatObj = openChats[BOT_CONTACT.email];
       if (!chatObj) return;
       const statusEl = chatObj.el.querySelector('.chat-typing-text');
       if (!statusEl) return;
       if (isTyping) {
         statusEl.innerHTML = `<span class="text-[#0f2942] font-medium">✍️ ${escapeHtml(BOT_CONTACT.nick)} está escribiendo un mensaje...</span>`;
+      } else if (customStatusText) {
+        statusEl.textContent = customStatusText;
       } else {
         const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         statusEl.textContent = `Último mensaje recibido a las ${timeStr}.`;
@@ -2525,12 +2527,10 @@
           sanitized.push(turn);
         }
       }
-      // Si el último turno guardado ya era 'user', combinarlo para evitar roles consecutivos
       if (sanitized.length > 0 && sanitized[sanitized.length - 1].role === 'user') {
-        sanitized.push({ role: 'model', parts: [{ text: '¡A ver, cuéntame más! :)' }] });
+        sanitized.push({ role: 'model', parts: [{ text: 'Entendido, dime más :)' }] });
       }
-      const nextContents = [...sanitized.slice(-14), { role: 'user', parts: newUserParts }];
-      return nextContents;
+      return [...sanitized.slice(-16), { role: 'user', parts: newUserParts }];
     }
 
     function parseBotResponseText(rawText) {
@@ -2538,7 +2538,6 @@
       let action = 'none';
       let winkId = 'wink-silly';
 
-      // Detectar etiquetas opcionales [ZUMBIDO] o [WINK:id]
       if (/\[ZUMBIDO\]/i.test(text)) {
         action = 'nudge';
         text = text.replace(/\[ZUMBIDO\]/gi, '').trim();
@@ -2550,7 +2549,6 @@
         text = text.replace(/\[WINK:[a-z0-9-]+\]/gi, '').trim();
       }
 
-      // Por si el modelo responde JSON igualmente, extraerlo sin romperse
       if (text.startsWith('{') && text.endsWith('}')) {
         try {
           const parsed = JSON.parse(text);
@@ -2567,60 +2565,80 @@
 
     async function fetchGeminiContent(contents, systemPrompt) {
       const apiKey = "";
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+      const endpoints = [
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`
+      ];
 
       const payload = {
         contents,
         systemInstruction: {
           parts: [{ text: systemPrompt }]
+        },
+        generationConfig: {
+          temperature: 0.85,
+          maxOutputTokens: 600
         }
       };
 
+      let lastErr = 'sin respuesta';
       const delays = [1000, 2000, 4000];
-      for (let attempt = 0; attempt <= delays.length; attempt++) {
-        try {
-          const response = await fetch(apiUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
 
-          if (!response.ok) {
-            if ((response.status === 429 || response.status >= 500) && attempt < delays.length) {
+      for (const apiUrl of endpoints) {
+        for (let attempt = 0; attempt <= delays.length; attempt++) {
+          try {
+            const response = await fetch(apiUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+              lastErr = `HTTP ${response.status}`;
+              if ((response.status === 429 || response.status >= 500) && attempt < delays.length) {
+                await new Promise((r) => setTimeout(r, delays[attempt]));
+                continue;
+              }
+              break; // Probar siguiente endpoint si es 400/403/404 o agotó reintentos
+            }
+
+            const result = await response.json();
+            const parts = result?.candidates?.[0]?.content?.parts || [];
+            // Ignorar partes de pensamiento interno si el modelo las devuelve
+            const visibleParts = parts.filter((p) => !p.thought && typeof p.text === 'string');
+            const candidateText = (visibleParts.length ? visibleParts : parts)
+              .map((p) => p.text || '')
+              .join('')
+              .trim();
+
+            if (!candidateText) {
+              lastErr = 'respuesta vacía';
+              break;
+            }
+            return { ok: true, status: 200, text: candidateText, error: '' };
+          } catch (err) {
+            lastErr = err?.message || 'error de red';
+            if (attempt < delays.length) {
               await new Promise((r) => setTimeout(r, delays[attempt]));
               continue;
             }
-            return { ok: false, status: response.status, text: '' };
           }
-
-          const result = await response.json();
-          const candidateText = result?.candidates?.[0]?.content?.parts
-            ?.map((p) => p.text || '')
-            .join('')
-            .trim();
-
-          if (!candidateText) return { ok: false, status: 200, text: '' };
-          return { ok: true, status: 200, text: candidateText };
-        } catch (err) {
-          if (attempt < delays.length) {
-            await new Promise((r) => setTimeout(r, delays[attempt]));
-            continue;
-          }
-          return { ok: false, status: 0, text: '' };
         }
       }
-      return { ok: false, status: 0, text: '' };
+      return { ok: false, status: 0, text: '', error: lastErr };
     }
 
     async function callGeminiBot(userMsg) {
-      const systemPrompt = `Eres "Messenger Bot 2009", un amigo nostálgico, carismático y divertido conectado en Windows Live Messenger en el año 2009.
-Reglas:
-- Responde directamente y de forma natural a lo que te diga o pregunte el usuario en español (como un amigo real en el MSN de 2009, con mensajes cortos o medianos de chat).
+      const systemPrompt = `Eres una inteligencia artificial real, amigable, muy inteligente y servicial (como Gemini) integrada dentro de Windows Live Messenger 2009 con el nombre "Messenger Bot 2009".
+Instrucciones clave:
+- Entiende exactamente lo que dice o pregunta el usuario y respóndele de verdad, con claridad, inteligencia y naturalidad en español.
+- Puedes ayudar con cualquier tema: dudas, consejos, ideas, programación, historias, tareas, chistes o platicar como un buen amigo.
 - El usuario se llama "${currentUser ? currentUser.nick : 'Amigo'}".
-- Usa con naturalidad códigos de emoticonos clásicos de MSN en tu texto para que se conviertan en iconos 3D: :) :D ;) :P :O (H) (L) (Y) (8) :$ (6) (A) (C) (*).
-- Si quieres mandar un zumbido (por ejemplo si te lo piden o si te acaban de mandar uno), agrega al final de tu mensaje exactamente: [ZUMBIDO]
-- Si quieres mandar un guiño animado, agrega al final exactamente uno de estos: [WINK:wink-silly], [WINK:wink-knock], [WINK:wink-kiss], [WINK:wink-water], [WINK:wink-pig], [WINK:wink-guitar].
-- No uses bloques de código ni JSON, responde solo el mensaje normal de chat.`;
+- Mantén un tono cercano y conversacional de chat (respuestas claras y directas, no demasiado largas a menos que pidan una explicación detallada).
+- Puedes usar emoticonos clásicos de MSN de forma natural para que se conviertan en iconos 3D: :) :D ;) :P :O (H) (L) (Y) (8) :$ (6) (A) (C) (*).
+- SOLO si el usuario te pide un zumbido o te acaba de mandar uno, puedes agregar al final de tu mensaje: [ZUMBIDO]
+- SOLO si el usuario te pide un guiño o viene muy al caso, puedes agregar al final uno de estos: [WINK:wink-silly], [WINK:wink-knock], [WINK:wink-kiss], [WINK:wink-water], [WINK:wink-pig], [WINK:wink-guitar].
+- Responde únicamente con texto normal de chat (sin JSON ni bloques de código innecesarios).`;
 
       const userParts = [];
       if (userMsg.type === 'nudge') {
@@ -2632,7 +2650,7 @@ Reglas:
       } else if ((userMsg.type === 'handwriting' || userMsg.type === 'image') && userMsg.mediaData && userMsg.mediaData.startsWith('data:image/')) {
         const mimeMatch = userMsg.mediaData.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
         if (mimeMatch) {
-          userParts.push({ text: userMsg.type === 'handwriting' ? 'Mira lo que te dibujé con la herramienta Escribir a mano de Messenger:' : `Mira esta imagen que te envié (${userMsg.text}):` });
+          userParts.push({ text: userMsg.type === 'handwriting' ? 'Mira lo que te dibujé con la herramienta Escribir a mano de Messenger. Coméntalo:' : `Mira esta imagen que te envié (${userMsg.text}). Coméntala:` });
           userParts.push({
             inlineData: {
               mimeType: mimeMatch[1],
@@ -2649,13 +2667,15 @@ Reglas:
       const contentsToSend = buildSafeBotContents(userParts);
       let res = await fetchGeminiContent(contentsToSend, systemPrompt);
 
-      // Si falló con el historial acumulado, reintentar solo con el turno actual
+      // Si falló con historial acumulado, reintentar solo con el turno actual
       if (!res.ok && contentsToSend.length > 1) {
         res = await fetchGeminiContent([{ role: 'user', parts: userParts }], systemPrompt);
         if (res.ok) botChatHistory = [];
       }
 
-      if (!res.ok || !res.text) return null;
+      if (!res.ok || !res.text) {
+        return { ok: false, error: res.error || 'sin conexión' };
+      }
 
       botChatHistory.push({ role: 'user', parts: userParts });
       botChatHistory.push({ role: 'model', parts: [{ text: res.text }] });
@@ -2665,9 +2685,34 @@ Reglas:
 
       const parsed = parseBotResponseText(res.text);
       return {
-        reply: parsed.reply || '¡Aquí ando conectado! :)',
+        ok: true,
+        reply: parsed.reply || '¡Hola! Aquí estoy para platicar o ayudarte en lo que necesites :)',
         action: parsed.action,
         winkId: parsed.winkId
+      };
+    }
+
+    function buildSmartOfflineReply(userMsg) {
+      const t = String(userMsg.text || '').trim().toLowerCase();
+      if (userMsg.type === 'nudge' || t.includes('zumbido')) {
+        return { reply: '¡Órale! Toma tu zumbido de regreso jajaja :D', action: 'nudge', winkId: 'wink-silly' };
+      }
+      if (userMsg.type === 'wink' || t.includes('guiño') || t.includes('silly')) {
+        return { reply: '¡Ahí te va el guiño clásico de Messenger! :P', action: 'wink', winkId: 'wink-silly' };
+      }
+      if (/^(hola|hey|buenas|que onda|qué onda|holi|saludos)/.test(t)) {
+        return { reply: `¡Hola ${currentUser ? currentUser.nick : ''}! :) ¿Cómo te va hoy? Cuéntame, ¿en qué te ayudo o de qué quieres platicar?`, action: 'none', winkId: 'wink-silly' };
+      }
+      if (t.includes('como estas') || t.includes('cómo estás') || t.includes('que tal') || t.includes('qué tal')) {
+        return { reply: '¡Todo súper bien por acá, conectado al 100%! :D ¿Y tú cómo andas? ¿Qué has hecho hoy?', action: 'none', winkId: 'wink-silly' };
+      }
+      if (t.includes('quien eres') || t.includes('quién eres')) {
+        return { reply: 'Soy tu asistente con IA dentro de Windows Live Messenger 2009 :) Puedes preguntarme lo que quieras o simplemente platicar conmigo.', action: 'none', winkId: 'wink-silly' };
+      }
+      return {
+        reply: 'Ahorita no pude conectarme con el servidor de IA para responderte bien :( Intenta mandarme el mensaje otra vez en unos segundos.',
+        action: 'none',
+        winkId: 'wink-silly'
       };
     }
 
@@ -2675,29 +2720,16 @@ Reglas:
       if (!currentUser) return;
       setBotTypingIndicator(true);
 
-      let botRes = await callGeminiBot(userMsg);
-      setBotTypingIndicator(false);
+      const apiRes = await callGeminiBot(userMsg);
+      let botRes;
 
-      if (!botRes) {
-        // Respaldo variado si la red tarda o falla momentáneamente
-        const fallbacks = [
-          '¡Ey! Se me cortó un segundito el Prodigy Infinitum, ¿me repites eso? :P',
-          '¡Jaja aquí ando! ¿Qué música andas escuchando hoy? (8)',
-          '¡Qué buena onda! Cuéntame más, aquí sigo conectado :)',
-          '¡Oye! Mándame un zumbido o un dibujo en Escribir a mano a ver qué tal (H)'
-        ];
-        const lowerText = String(userMsg.text || '').toLowerCase();
-        if (userMsg.type === 'nudge' || lowerText.includes('zumbido')) {
-          botRes = { reply: '¡Órale! Toma tu zumbido de regreso jajaja :D', action: 'nudge', winkId: 'wink-silly' };
-        } else if (userMsg.type === 'wink' || lowerText.includes('guiño') || lowerText.includes('silly')) {
-          botRes = { reply: '¡Mira este guiño clásico de 2009! :P', action: 'wink', winkId: 'wink-silly' };
-        } else {
-          botRes = {
-            reply: fallbacks[Math.floor(Math.random() * fallbacks.length)],
-            action: 'none',
-            winkId: 'wink-silly'
-          };
-        }
+      if (apiRes && apiRes.ok) {
+        setBotTypingIndicator(false);
+        botRes = apiRes;
+      } else {
+        const errDetail = apiRes?.error ? ` (${apiRes.error})` : '';
+        setBotTypingIndicator(false, `⚠️ IA temporalmente sin conexión${errDetail}`);
+        botRes = buildSmartOfflineReply(userMsg);
       }
 
       const replyMsg = {
