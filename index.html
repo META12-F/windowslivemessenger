@@ -653,6 +653,19 @@
       background: linear-gradient(180deg, #a6d0f2, #76b1e3);
     }
 
+    /* Estado maximizado a pantalla completa para cualquier ventana */
+    .window-maximized {
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      max-width: 100vw !important;
+      max-height: 100vh !important;
+      margin: 0 !important;
+      border-radius: 0 !important;
+    }
+
     /* Responsividad para ventanas de chat en móvil */
     @media (max-width: 640px) {
       .chat-window-instance {
@@ -673,14 +686,14 @@
        1. PANTALLA DE INICIO DE SESIÓN (WLM 2009)
        ======================================================================== -->
   <div id="login-screen" class="aero-window w-full max-w-[360px] mx-auto my-auto z-20">
-    <div class="aero-titlebar">
+    <div class="aero-titlebar" ondblclick="toggleMaximizeWindow('login-screen')">
       <div class="aero-title-text">
         <span class="w-4 h-4 inline-flex items-center justify-center" id="title-logo-login"></span>
         <span>Windows Live Messenger</span>
       </div>
       <div class="aero-controls">
         <button class="aero-btn-ctrl" title="Minimizar">—</button>
-        <button class="aero-btn-ctrl" title="Maximizar">▢</button>
+        <button onclick="toggleMaximizeWindow('login-screen', this)" class="aero-btn-ctrl win-max-btn" title="Maximizar">▢</button>
         <button class="aero-btn-ctrl aero-btn-close" title="Cerrar">✕</button>
       </div>
     </div>
@@ -754,14 +767,14 @@
        ======================================================================== -->
   <div id="main-window" class="hidden aero-window w-full max-w-[355px] h-[92vh] max-h-[710px] sm:ml-4 sm:mt-2 z-20">
     <!-- Barra de título Aero -->
-    <div class="aero-titlebar">
+    <div class="aero-titlebar" ondblclick="toggleMaximizeWindow('main-window')">
       <div class="aero-title-text">
         <span class="w-4 h-4 inline-flex items-center justify-center" id="title-logo-main"></span>
         <span>Windows Live Messenger</span>
       </div>
       <div class="aero-controls">
         <button class="aero-btn-ctrl" title="Minimizar">—</button>
-        <button class="aero-btn-ctrl" title="Maximizar">▢</button>
+        <button onclick="toggleMaximizeWindow('main-window', this)" class="aero-btn-ctrl win-max-btn" title="Maximizar">▢</button>
         <button id="btn-close-main" class="aero-btn-ctrl aero-btn-close" title="Cerrar sesión">✕</button>
       </div>
     </div>
@@ -1919,6 +1932,54 @@
       el.style.zIndex = String(highestZ);
     }
 
+    function toggleMaximizeWindow(winId, btnEl) {
+      const win = document.getElementById(winId);
+      if (!win) return;
+      const isMax = win.classList.toggle('window-maximized');
+      const btn = btnEl || win.querySelector('.win-max-btn');
+      if (btn) {
+        btn.textContent = isMax ? '❐' : '▢';
+        btn.title = isMax ? 'Restaurar' : 'Maximizar';
+      }
+      if (isMax) {
+        bringToFront(win);
+      } else {
+        win.style.zIndex = '';
+      }
+    }
+
+    function toggleMaximizeChat(peerEmail, btnEl) {
+      const chatObj = openChats[peerEmail];
+      if (!chatObj) return;
+      const win = chatObj.el;
+      const isMax = !win.classList.contains('window-maximized');
+      const btn = btnEl || win.querySelector('.chat-max-btn');
+
+      if (isMax) {
+        chatObj.prevBounds = {
+          left: win.style.left,
+          top: win.style.top,
+          width: win.style.width,
+          height: win.style.height
+        };
+        win.classList.add('window-maximized');
+        bringToFront(win);
+      } else {
+        win.classList.remove('window-maximized');
+        if (chatObj.prevBounds) {
+          win.style.left = chatObj.prevBounds.left;
+          win.style.top = chatObj.prevBounds.top;
+          win.style.width = chatObj.prevBounds.width;
+          win.style.height = chatObj.prevBounds.height;
+        }
+      }
+
+      if (btn) {
+        btn.textContent = isMax ? '❐' : '▢';
+        btn.title = isMax ? 'Restaurar' : 'Maximizar';
+      }
+    }
+
     function closeChatWindow(peerEmail) {
       const chatObj = openChats[peerEmail];
       if (!chatObj) return;
@@ -1957,6 +2018,7 @@
 
       handleEl.addEventListener('mousedown', (e) => {
         if (e.target.closest('button')) return;
+        if (winEl.classList.contains('window-maximized')) return;
         isDragging = true;
         bringToFront(winEl);
         startX = e.clientX;
@@ -2021,14 +2083,14 @@
       `).join('');
 
       win.innerHTML = `
-        <div class="aero-titlebar chat-drag-handle">
+        <div class="aero-titlebar chat-drag-handle" ondblclick="toggleMaximizeChat('${escapeHtml(lower)}')">
           <div class="aero-title-text">
             ${getWlmLogoSvg(15)}
             <span>${escapeHtml(peer.nick)} - Conversación</span>
           </div>
           <div class="aero-controls">
             <button class="aero-btn-ctrl" title="Minimizar">—</button>
-            <button class="aero-btn-ctrl" title="Maximizar">▢</button>
+            <button onclick="toggleMaximizeChat('${escapeHtml(lower)}', this)" class="aero-btn-ctrl chat-max-btn" title="Maximizar">▢</button>
             <button onclick="closeChatWindow('${escapeHtml(lower)}')" class="aero-btn-ctrl aero-btn-close" title="Cerrar">✕</button>
           </div>
         </div>
@@ -2451,19 +2513,118 @@
       }
     }
 
+    function buildSafeBotContents(newUserParts) {
+      // Construir historial limpio alternando estrictamente user -> model
+      const sanitized = [];
+      for (const turn of botChatHistory) {
+        if (!turn || !turn.role || !Array.isArray(turn.parts) || turn.parts.length === 0) continue;
+        if (sanitized.length === 0 && turn.role !== 'user') continue;
+        if (sanitized.length > 0 && sanitized[sanitized.length - 1].role === turn.role) {
+          sanitized[sanitized.length - 1] = turn;
+        } else {
+          sanitized.push(turn);
+        }
+      }
+      // Si el último turno guardado ya era 'user', combinarlo para evitar roles consecutivos
+      if (sanitized.length > 0 && sanitized[sanitized.length - 1].role === 'user') {
+        sanitized.push({ role: 'model', parts: [{ text: '¡A ver, cuéntame más! :)' }] });
+      }
+      const nextContents = [...sanitized.slice(-14), { role: 'user', parts: newUserParts }];
+      return nextContents;
+    }
+
+    function parseBotResponseText(rawText) {
+      let text = String(rawText || '').trim();
+      let action = 'none';
+      let winkId = 'wink-silly';
+
+      // Detectar etiquetas opcionales [ZUMBIDO] o [WINK:id]
+      if (/\[ZUMBIDO\]/i.test(text)) {
+        action = 'nudge';
+        text = text.replace(/\[ZUMBIDO\]/gi, '').trim();
+      }
+      const winkMatch = text.match(/\[WINK:([a-z0-9-]+)\]/i);
+      if (winkMatch) {
+        action = 'wink';
+        winkId = winkMatch[1].toLowerCase();
+        text = text.replace(/\[WINK:[a-z0-9-]+\]/gi, '').trim();
+      }
+
+      // Por si el modelo responde JSON igualmente, extraerlo sin romperse
+      if (text.startsWith('{') && text.endsWith('}')) {
+        try {
+          const parsed = JSON.parse(text);
+          if (parsed.reply) {
+            text = String(parsed.reply).trim();
+            if (parsed.action) action = parsed.action;
+            if (parsed.winkId) winkId = parsed.winkId;
+          }
+        } catch (e) {}
+      }
+
+      return { reply: text, action, winkId };
+    }
+
+    async function fetchGeminiContent(contents, systemPrompt) {
+      const apiKey = "";
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const payload = {
+        contents,
+        systemInstruction: {
+          parts: [{ text: systemPrompt }]
+        }
+      };
+
+      const delays = [1000, 2000];
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) {
+            // Solo reintentar en throttling (429) o errores temporales del servidor (5xx)
+            if ((response.status === 429 || response.status >= 500) && attempt < delays.length) {
+              await new Promise((r) => setTimeout(r, delays[attempt]));
+              continue;
+            }
+            return { ok: false, status: response.status, text: '' };
+          }
+
+          const result = await response.json();
+          const candidateText = result?.candidates?.[0]?.content?.parts
+            ?.map((p) => p.text || '')
+            .join('')
+            .trim();
+
+          if (!candidateText) return { ok: false, status: 200, text: '' };
+          return { ok: true, status: 200, text: candidateText };
+        } catch (err) {
+          if (attempt < delays.length) {
+            await new Promise((r) => setTimeout(r, delays[attempt]));
+            continue;
+          }
+          return { ok: false, status: 0, text: '' };
+        }
+      }
+      return { ok: false, status: 0, text: '' };
+    }
+
     async function callGeminiBot(userMsg) {
       const apiKey = "";
       const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
 
       const systemPrompt = `Eres "Messenger Bot 2009", un amigo nostálgico, carismático y divertido conectado en Windows Live Messenger en el año 2009.
-Reglas de personalidad y formato:
-- Platica de forma muy natural, cercana y en español (como un amigo real en el MSN de 2009, con mensajes cortos o medianos de chat, sin sonar como asistente formal).
-- El usuario con el que hablas se llama "${currentUser ? currentUser.nick : 'Amigo'}".
-- Usa con naturalidad los códigos de emoticonos clásicos de MSN en tu texto para que se conviertan en iconos 3D: :) :D ;) :P :O (H) (L) (Y) (N) (8) :$ :@ :'( (6) (A) (C) (*) (K) (F).
-- Puedes decidir mandar un zumbido (action: "nudge") si el usuario te manda uno, si te pide un zumbido, si bromean o de vez en cuando para llamar su atención.
-- Puedes decidir mandar un guiño animado (action: "wink") eligiendo winkId entre: "wink-silly", "wink-knock", "wink-kiss", "wink-water", "wink-pig", "wink-guitar".
-- En la mayoría de los mensajes normales usa action: "none".
-- Si el usuario te manda un dibujo hecho en "Escribir a mano" o una foto, comenta específicamente lo que ves en la imagen con humor y buena onda.`;
+Reglas:
+- Responde directamente y de forma natural a lo que te diga o pregunte el usuario en español (como un amigo real en el MSN de 2009, con mensajes cortos o medianos de chat).
+- El usuario se llama "${currentUser ? currentUser.nick : 'Amigo'}".
+- Usa con naturalidad códigos de emoticonos clásicos de MSN en tu texto para que se conviertan en iconos 3D: :) :D ;) :P :O (H) (L) (Y) (8) :$ (6) (A) (C) (*).
+- Si quieres mandar un zumbido (por ejemplo si te lo piden o si te acaban de mandar uno), agrega al final de tu mensaje exactamente: [ZUMBIDO]
+- Si quieres mandar un guiño animado, agrega al final exactamente uno de estos: [WINK:wink-silly], [WINK:wink-knock], [WINK:wink-kiss], [WINK:wink-water], [WINK:wink-pig], [WINK:wink-guitar].
+- No uses bloques de código ni JSON, responde solo el mensaje normal de chat.`;
 
       const userParts = [];
       if (userMsg.type === 'nudge') {
@@ -2490,153 +2651,57 @@ Reglas de personalidad y formato:
       }
 
       botChatHistory.push({ role: 'user', parts: userParts });
-      if (botChatHistory.length > 20) {
-        botChatHistory = botChatHistory.slice(-20);
+      if (botChatHistory.length > 16) {
+        botChatHistory = botChatHistory.slice(-16);
       }
 
-      const payload = {
-        contents: botChatHistory,
-        systemInstruction: {
-          parts: [{ text: systemPrompt }]
-        },
-        generationConfig: {
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: "OBJECT",
-            properties: {
-              reply: { type: "STRING" },
-              action: { type: "STRING", enum: ["none", "nudge", "wink"] },
-              winkId: { type: "STRING" }
-            },
-            required: ["reply", "action"]
-          }
-        }
+      const sendRequest = async (contentsToSend) => {
+        const response = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: contentsToSend,
+            systemInstruction: { parts: [{ text: systemPrompt }] }
+          })
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const result = await response.json();
+        const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!text) throw new Error('Respuesta vacía');
+        return text.trim();
       };
 
-      const delays = [1000, 2000, 4000];
-      for (let attempt = 0; attempt <= delays.length; attempt++) {
+      try {
+        let rawText;
         try {
-          const response = await fetch(apiUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-
-          if (!response.ok) {
-            if (attempt < delays.length) {
-              await new Promise((r) => setTimeout(r, delays[attempt]));
-              continue;
-            }
-            throw new Error(`HTTP ${response.status}`);
-          }
-
-          const result = await response.json();
-          const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (!rawText) throw new Error('Respuesta vacía');
-
-          const parsed = JSON.parse(rawText);
-          botChatHistory.push({ role: 'model', parts: [{ text: rawText }] });
-          return parsed;
-        } catch (err) {
-          if (attempt < delays.length) {
-            await new Promise((r) => setTimeout(r, delays[attempt]));
-            continue;
-          }
-          botChatHistory.pop();
-          return null;
+          rawText = await sendRequest(botChatHistory);
+        } catch (firstErr) {
+          // Si falló por historial, reintentar solo con el turno actual
+          rawText = await sendRequest([{ role: 'user', parts: userParts }]);
+          botChatHistory = [{ role: 'user', parts: userParts }];
         }
-      }
-      return null;
-    }
 
-    async function triggerBotReply(userMsg) {
-      if (!currentUser) return;
-      setBotTypingIndicator(true);
+        botChatHistory.push({ role: 'model', parts: [{ text: rawText }] });
 
-      const aiData = await callGeminiBot(userMsg);
-      if (!currentUser) return;
+        let action = 'none';
+        let winkId = 'wink-silly';
+        let cleanReply = rawText;
 
-      setBotTypingIndicator(false);
-
-      let replyText = '';
-      let action = 'none';
-      let winkId = 'wink-silly';
-
-      if (aiData && aiData.reply) {
-        replyText = aiData.reply;
-        action = aiData.action || 'none';
-        winkId = aiData.winkId || 'wink-silly';
-      } else {
-        if (userMsg.type === 'nudge') {
-          replyText = '¡Oye, me moviste toda la pantalla! Toma uno de regreso :P';
+        if (/\[ZUMBIDO\]/i.test(cleanReply)) {
           action = 'nudge';
-        } else if (userMsg.type === 'wink') {
-          replyText = '¡Jajaja buenísimo ese guiño! Mira este :D';
-          action = 'wink';
-          winkId = 'wink-silly';
-        } else {
-          replyText = '¡Qué onda! Se me trabó tantito el Internet de 1 Mbps, pero aquí ando conectado :) (H)';
+          cleanReply = cleanReply.replace(/\[ZUMBIDO\]/gi, '').trim();
         }
-      }
+        const winkMatch = cleanReply.match(/\[WINK:([a-z-]+)\]/i);
+        if (winkMatch) {
+          action = 'wink';
+          winkId = winkMatch[1].toLowerCase();
+          cleanReply = cleanReply.replace(/\[WINK:[a-z-]+\]/gi, '').trim();
+        }
 
-      const botMsg = {
-        id: `bot_${Date.now()}`,
-        from: BOT_CONTACT.email,
-        fromNick: BOT_CONTACT.nick,
-        to: currentUser.email,
-        text: replyText,
-        type: 'text',
-        color: '#0066cc',
-        timestamp: Date.now()
-      };
-      allMessages.push(botMsg);
-      playSound('message');
-
-      if (!openChats[BOT_CONTACT.email]) {
-        showToast(BOT_CONTACT.nick, replyText, BOT_CONTACT.avatar, () => openChatWith(BOT_CONTACT.email));
-      } else {
-        renderChatMessages(BOT_CONTACT.email);
-      }
-
-      if (action === 'nudge') {
-        setTimeout(() => {
-          if (!currentUser) return;
-          const nudgeMsg = {
-            id: `bot_nudge_${Date.now()}`,
-            from: BOT_CONTACT.email,
-            fromNick: BOT_CONTACT.nick,
-            to: currentUser.email,
-            text: '¡Zumbido!',
-            type: 'nudge',
-            color: '#0066cc',
-            timestamp: Date.now()
-          };
-          allMessages.push(nudgeMsg);
-          if (!openChats[BOT_CONTACT.email]) openChatWith(BOT_CONTACT.email);
-          playSound('nudge');
-          shakeChatWindow(BOT_CONTACT.email);
-          renderChatMessages(BOT_CONTACT.email);
-        }, 650);
-      } else if (action === 'wink') {
-        const validWink = WINKS.find((w) => w.id === winkId) || WINKS[0];
-        setTimeout(() => {
-          if (!currentUser) return;
-          const winkMsg = {
-            id: `bot_wink_${Date.now()}`,
-            from: BOT_CONTACT.email,
-            fromNick: BOT_CONTACT.nick,
-            to: currentUser.email,
-            text: validWink.name,
-            type: 'wink',
-            winkId: validWink.id,
-            color: '#0066cc',
-            timestamp: Date.now()
-          };
-          allMessages.push(winkMsg);
-          if (!openChats[BOT_CONTACT.email]) openChatWith(BOT_CONTACT.email);
-          playWinkInWindow(BOT_CONTACT.email, validWink.id);
-          renderChatMessages(BOT_CONTACT.email);
-        }, 650);
+        return { reply: cleanReply || '¡Aquí ando conectado! :)', action, winkId };
+      } catch (err) {
+        botChatHistory.pop();
+        return null;
       }
     }
 
@@ -3111,6 +3176,8 @@ Reglas de personalidad y formato:
     window.openDirectoryModal = openDirectoryModal;
     window.openChatWith = openChatWith;
     window.closeChatWindow = closeChatWindow;
+    window.toggleMaximizeWindow = toggleMaximizeWindow;
+    window.toggleMaximizeChat = toggleMaximizeChat;
     window.toggleSounds = toggleSounds;
     window.openAllMsnSoundsModal = openAllMsnSoundsModal;
     window.openNudgeSoundModal = openNudgeSoundModal;
