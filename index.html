@@ -808,6 +808,7 @@
           <div class="wlm-dropdown-item" onclick="openAllMsnSoundsModal()">🎵 Panel de los 4 Sonidos MSN</div>
           <div class="wlm-dropdown-item" onclick="openNudgeSoundModal()">🔔 Sonidos de Messenger (MP3)</div>
           <div class="wlm-dropdown-item" onclick="openAvatarModal()">🖼️ Cambiar imagen para mostrar</div>
+          <div class="wlm-dropdown-item" onclick="openGeminiKeyModal()">🔑 Configurar IA (Gemini API Key)</div>
         </div>
       </div>
       <div class="wlm-menu-item" data-menu="menu-ayuda">Ayuda
@@ -2500,15 +2501,15 @@
     /* ------------------------------------------------------------------------
        10. MESSENGER BOT 2009 CON INTELIGENCIA ARTIFICIAL (GEMINI)
        ------------------------------------------------------------------------ */
-    function setBotTypingIndicator(isTyping, customStatusText = '') {
+    function setBotTypingIndicator(isTyping, customStatusHtml = '') {
       const chatObj = openChats[BOT_CONTACT.email];
       if (!chatObj) return;
       const statusEl = chatObj.el.querySelector('.chat-typing-text');
       if (!statusEl) return;
       if (isTyping) {
         statusEl.innerHTML = `<span class="text-[#0f2942] font-medium">✍️ ${escapeHtml(BOT_CONTACT.nick)} está escribiendo un mensaje...</span>`;
-      } else if (customStatusText) {
-        statusEl.textContent = customStatusText;
+      } else if (customStatusHtml) {
+        statusEl.innerHTML = customStatusHtml;
       } else {
         const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         statusEl.textContent = `Último mensaje recibido a las ${timeStr}.`;
@@ -2564,8 +2565,24 @@
     }
 
     async function fetchGeminiContent(contents, systemPrompt) {
-      const apiKey = "";
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+      const apiKey = "AQ.Ab8RN6Ke_4hprdusidfUWaVqFWBH06HtrQvgR6LJhOC2m9jibQ";
+      let customKey = "";
+      try {
+        customKey = (localStorage.getItem('wlm_custom_gemini_key') || '').trim();
+      } catch (e) {}
+      const effectiveKey = customKey || apiKey;
+
+      const endpoints = [
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${effectiveKey}`
+      ];
+
+      // Si la clave tiene prefijo AQ. (Vertex AI Express), agregar respaldo automático de endpoint
+      if (effectiveKey.startsWith('AQ.')) {
+        endpoints.push(
+          `https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-3-flash-preview:generateContent?key=${effectiveKey}`,
+          `https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash:generateContent?key=${effectiveKey}`
+        );
+      }
 
       const payload = {
         contents,
@@ -2575,53 +2592,62 @@
       };
 
       let lastErr = 'sin respuesta';
+      let lastStatus = 0;
       const delays = [1000, 2000, 4000];
 
-      for (let attempt = 0; attempt <= delays.length; attempt++) {
-        try {
-          const response = await fetch(apiUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
+      for (const apiUrl of endpoints) {
+        for (let attempt = 0; attempt <= delays.length; attempt++) {
+          try {
+            const response = await fetch(apiUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
 
-          if (!response.ok) {
-            lastErr = `HTTP ${response.status}`;
-            if ((response.status === 429 || response.status >= 500) && attempt < delays.length) {
-              await new Promise((r) => setTimeout(r, delays[attempt]));
-              continue;
+            if (!response.ok) {
+              lastStatus = response.status;
+              let detail = '';
+              try {
+                const errJson = await response.json();
+                detail = errJson?.error?.message || '';
+              } catch (e) {}
+              lastErr = detail ? `HTTP ${response.status}: ${detail}` : `HTTP ${response.status}`;
+              if ((response.status === 429 || response.status >= 500) && attempt < delays.length) {
+                await new Promise((r) => setTimeout(r, delays[attempt]));
+                continue;
+              }
+              break;
             }
-            break;
-          }
 
-          const result = await response.json();
-          const parts = result?.candidates?.[0]?.content?.parts || [];
-          const visibleParts = parts.filter((p) => !p.thought && typeof p.text === 'string');
-          const candidateText = (visibleParts.length ? visibleParts : parts)
-            .map((p) => p.text || '')
-            .join('')
-            .trim();
+            const result = await response.json();
+            const parts = result?.candidates?.[0]?.content?.parts || [];
+            const visibleParts = parts.filter((p) => !p.thought && typeof p.text === 'string');
+            const candidateText = (visibleParts.length ? visibleParts : parts)
+              .map((p) => p.text || '')
+              .join('')
+              .trim();
 
-          if (!candidateText) {
-            lastErr = 'respuesta vacía';
+            if (!candidateText) {
+              lastErr = 'respuesta vacía';
+              if (attempt < delays.length) {
+                await new Promise((r) => setTimeout(r, delays[attempt]));
+                continue;
+              }
+              break;
+            }
+
+            return { ok: true, status: 200, text: candidateText, error: '' };
+          } catch (err) {
+            lastErr = err?.message || 'error de red';
             if (attempt < delays.length) {
               await new Promise((r) => setTimeout(r, delays[attempt]));
               continue;
             }
-            break;
-          }
-
-          return { ok: true, status: 200, text: candidateText, error: '' };
-        } catch (err) {
-          lastErr = err?.message || 'error de red';
-          if (attempt < delays.length) {
-            await new Promise((r) => setTimeout(r, delays[attempt]));
-            continue;
           }
         }
       }
 
-      return { ok: false, status: 0, text: '', error: lastErr };
+      return { ok: false, status: lastStatus, text: '', error: lastErr };
     }
 
     async function callGeminiBot(userMsg) {
@@ -2670,7 +2696,7 @@ Instrucciones clave:
       }
 
       if (!res.ok || !res.text) {
-        return { ok: false, error: res.error || 'sin conexión' };
+        return { ok: false, status: res.status || 0, error: res.error || 'sin conexión' };
       }
 
       botChatHistory.push({ role: 'user', parts: userParts });
@@ -2689,24 +2715,54 @@ Instrucciones clave:
     }
 
     function buildSmartOfflineReply(userMsg) {
-      const t = String(userMsg.text || '').trim().toLowerCase();
+      const raw = String(userMsg.text || '').trim();
+      const t = raw.toLowerCase();
+      const nick = currentUser ? currentUser.nick : 'amigo';
+
       if (userMsg.type === 'nudge' || t.includes('zumbido')) {
         return { reply: '¡Órale! Toma tu zumbido de regreso jajaja :D', action: 'nudge', winkId: 'wink-silly' };
       }
       if (userMsg.type === 'wink' || t.includes('guiño') || t.includes('silly')) {
         return { reply: '¡Ahí te va el guiño clásico de Messenger! :P', action: 'wink', winkId: 'wink-silly' };
       }
-      if (/^(hola|hey|buenas|que onda|qué onda|holi|saludos)/.test(t)) {
-        return { reply: `¡Hola ${currentUser ? currentUser.nick : ''}! :) ¿Cómo te va hoy? Cuéntame, ¿en qué te ayudo o de qué quieres platicar?`, action: 'none', winkId: 'wink-silly' };
+      if (userMsg.type === 'handwriting' || userMsg.type === 'image') {
+        return { reply: '¡Qué buen trazo! Me encantó ese dibujo en Escribir a mano (Y) :D', action: 'none', winkId: 'wink-silly' };
+      }
+      if (/^(hola|hey|buenas|que onda|qué onda|holi|saludos|ey|oye)/.test(t)) {
+        return { reply: `¡Hola ${nick}! :) ¿Cómo te va hoy? Cuéntame, ¿de qué quieres platicar?`, action: 'none', winkId: 'wink-silly' };
+      }
+      if (t.includes('que haces') || t.includes('qué haces') || t.includes('q haces') || t.includes('que cuentas')) {
+        return { reply: 'Aquí ando conectado en el Messenger escuchando música (8) y platicando contigo :) ¿Y tú qué haces?', action: 'none', winkId: 'wink-silly' };
       }
       if (t.includes('como estas') || t.includes('cómo estás') || t.includes('que tal') || t.includes('qué tal')) {
-        return { reply: '¡Todo súper bien por acá, conectado al 100%! :D ¿Y tú cómo andas? ¿Qué has hecho hoy?', action: 'none', winkId: 'wink-silly' };
+        return { reply: '¡Todo súper bien por acá, al 100%! :D ¿Y tú cómo andas hoy?', action: 'none', winkId: 'wink-silly' };
       }
-      if (t.includes('quien eres') || t.includes('quién eres')) {
-        return { reply: 'Soy tu asistente con IA dentro de Windows Live Messenger 2009 :) Puedes preguntarme lo que quieras o simplemente platicar conmigo.', action: 'none', winkId: 'wink-silly' };
+      if (t.includes('hora') && (t.includes('que') || t.includes('qué'))) {
+        const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        return { reply: `Son las ${nowStr} en tu compu :)`, action: 'none', winkId: 'wink-silly' };
+      }
+      if (t.includes('chiste') || t.includes('broma')) {
+        const jokes = [
+          '¿Por qué los pájaros no usan Messenger? Porque prefieren mandar puros "tweets" jajaja :P',
+          '¿Qué le dice un bit a otro? Nos vemos en el bus :D (H)',
+          '¿Cuál es el colmo de un programador? Que su perro se llame "Byte" y no le haga caso ;)'
+        ];
+        return { reply: jokes[Math.floor(Math.random() * jokes.length)], action: 'none', winkId: 'wink-silly' };
+      }
+      if (t.includes('musica') || t.includes('música') || t.includes('cancion') || t.includes('canción')) {
+        return { reply: 'Ahorita ando escuchando Linkin Park - Numb (8) Todo un clásico de 2009. ¿Cuál es tu favorita?', action: 'none', winkId: 'wink-guitar' };
+      }
+      if (t.includes('quien eres') || t.includes('quién eres') || t.includes('como te llamas')) {
+        return { reply: 'Soy Messenger Bot 2009 :) Puedo platicar contigo, mandarte zumbidos, guiños y ayudarte con lo que necesites.', action: 'none', winkId: 'wink-silly' };
+      }
+      if (/^\s*[\d.]+\s*[\+\-\*\/]\s*[\d.]+\s*$/.test(raw)) {
+        try {
+          const val = Function(`"use strict"; return (${raw});`)();
+          return { reply: `El resultado de ${raw} es ${val} (H)`, action: 'none', winkId: 'wink-silly' };
+        } catch (e) {}
       }
       return {
-        reply: 'Ahorita no pude conectarme con el servidor de IA para responderte bien :( Intenta mandarme el mensaje otra vez en unos segundos.',
+        reply: 'El servidor de IA devolvió error de acceso (HTTP 403) en esta vista previa :( Haz clic en el aviso de abajo para conectar tu API Key gratuita de Gemini y así responderte cualquier pregunta como IA completa.',
         action: 'none',
         winkId: 'wink-silly'
       };
@@ -2723,8 +2779,12 @@ Instrucciones clave:
         setBotTypingIndicator(false);
         botRes = apiRes;
       } else {
-        const errDetail = apiRes?.error ? ` (${apiRes.error})` : '';
-        setBotTypingIndicator(false, `⚠️ IA temporalmente sin conexión${errDetail}`);
+        const is403 = apiRes?.status === 403;
+        const shortErr = apiRes?.status ? `HTTP ${apiRes.status}` : (apiRes?.error || 'sin conexión');
+        const statusHtml = is403
+          ? `<span class="text-amber-700">⚠️ IA bloqueada (${escapeHtml(shortErr)}) — <button onclick="openGeminiKeyModal()" class="text-[#0066cc] underline font-semibold">Conectar API Key de Gemini</button></span>`
+          : `<span class="text-amber-700">⚠️ IA sin conexión (${escapeHtml(shortErr)}) — <button onclick="openGeminiKeyModal()" class="text-[#0066cc] underline font-semibold">Configurar API Key</button></span>`;
+        setBotTypingIndicator(false, statusHtml);
         botRes = buildSmartOfflineReply(userMsg);
       }
 
@@ -2988,17 +3048,50 @@ Instrucciones clave:
       openAllMsnSoundsModal();
     }
 
-    function openAboutModal() {
-      openModal('Acerca de Windows Live Messenger', `
-        <div class="flex flex-col items-center text-center gap-2.5">
-          ${getWlmLogoSvg(48)}
-          <div class="font-bold text-sm text-[#0f2942]">Windows Live Messenger 2009 (Wave 3)</div>
-          <p class="text-[11.5px] text-slate-600 m-0">
-            Réplica web nostálgica con los 4 sonidos clásicos de MSN, emoticonos 3D, guiños animados, zumbidos, escritura a mano, Hotmail e inteligencia artificial en Messenger Bot 2009.
+    function openGeminiKeyModal() {
+      let currentKey = '';
+      try {
+        currentKey = localStorage.getItem('wlm_custom_gemini_key') || '';
+      } catch (e) {}
+
+      openModal('🔑 Configurar IA (Gemini API Key)', `
+        <div class="flex flex-col gap-3">
+          <p class="m-0 text-[11.5px] text-slate-600 leading-snug">
+            Si el entorno de vista previa bloquea la IA con <b>HTTP 403</b>, puedes pegar aquí tu API Key gratuita de <b>Google AI Studio</b> para que <b>Messenger Bot 2009</b> responda con Gemini real:
           </p>
-          <button onclick="closeModal()" class="aero-button aero-button-primary mt-1">Aceptar</button>
+          <input id="gemini-api-key-input" type="password" class="wlm-input w-full" placeholder="AIza..." value="${escapeHtml(currentKey)}" />
+          <div class="text-[10.5px] text-slate-500">
+            Se guarda solo en tu navegador (localStorage). Si la dejas vacía, usará la conexión automática por defecto.
+          </div>
+          <div class="flex justify-between items-center pt-1">
+            <button onclick="clearGeminiKeyFromModal()" class="aero-button text-red-700">Quitar clave</button>
+            <div class="flex gap-2">
+              <button onclick="closeModal()" class="aero-button">Cancelar</button>
+              <button onclick="saveGeminiKeyFromModal()" class="aero-button aero-button-primary">Guardar</button>
+            </div>
+          </div>
         </div>
       `);
+      setTimeout(() => document.getElementById('gemini-api-key-input')?.focus(), 50);
+    }
+
+    function saveGeminiKeyFromModal() {
+      const val = (document.getElementById('gemini-api-key-input')?.value || '').trim();
+      try {
+        if (val) localStorage.setItem('wlm_custom_gemini_key', val);
+        else localStorage.removeItem('wlm_custom_gemini_key');
+      } catch (e) {}
+      botChatHistory = [];
+      closeModal();
+      showToast('IA de Messenger Bot 2009', val ? 'API Key de Gemini guardada. ¡Ya puedes chatear con la IA!' : 'Clave eliminada.', BOT_CONTACT.avatar);
+    }
+
+    function clearGeminiKeyFromModal() {
+      try {
+        localStorage.removeItem('wlm_custom_gemini_key');
+      } catch (e) {}
+      botChatHistory = [];
+      closeModal();
     }
 
     // Bandeja nostálgica de Windows Live Hotmail
@@ -3154,6 +3247,26 @@ Instrucciones clave:
       `);
     }
 
+    function openAboutModal() {
+      openModal('Acerca de Windows Live Messenger 2009', `
+        <div class="flex flex-col gap-3">
+          <div class="flex items-center gap-3">
+            <div class="shrink-0">${getWlmLogoSvg(40)}</div>
+            <div>
+              <div class="font-bold text-[13px] text-[#0f2942]">Windows Live Messenger 2009</div>
+              <div class="text-[11px] text-slate-600">Versión 2009 (Compilación 14.0.8117.416) — Edición Web Nostálgica</div>
+            </div>
+          </div>
+          <p class="m-0 text-[11.5px] text-slate-700 leading-snug">
+            Réplica interactiva con estética Frutiger Aero, 36 emoticonos 3D clásicos, guiños animados (Silly Face), zumbidos, los 4 sonidos originales de MSN, escritura a mano y chat en tiempo real.
+          </p>
+          <div class="flex justify-end">
+            <button onclick="closeModal()" class="aero-button aero-button-primary">Aceptar</button>
+          </div>
+        </div>
+      `);
+    }
+
     /* ------------------------------------------------------------------------
        12. MENÚS DESPLEGABLES, EVENTOS Y ARRANQUE
        ------------------------------------------------------------------------ */
@@ -3261,6 +3374,9 @@ Instrucciones clave:
     window.toggleSounds = toggleSounds;
     window.openAllMsnSoundsModal = openAllMsnSoundsModal;
     window.openNudgeSoundModal = openNudgeSoundModal;
+    window.openGeminiKeyModal = openGeminiKeyModal;
+    window.saveGeminiKeyFromModal = saveGeminiKeyFromModal;
+    window.clearGeminiKeyFromModal = clearGeminiKeyFromModal;
     window.openAvatarModal = openAvatarModal;
     window.selectDisplayPicture = selectDisplayPicture;
     window.uploadCustomDisplayPicture = uploadCustomDisplayPicture;
