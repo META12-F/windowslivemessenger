@@ -2565,28 +2565,14 @@
     }
 
     async function fetchGeminiContent(contents, systemPrompt) {
-      const apiKey = "AQ.Ab8RN6LhT8uaMmTRZwgUyhUAbvgmHjOqxSDCNi5UGX5FNpa2Sg";
+      // Sin claves hardcodeadas: seguro para subir a Netlify o GitHub
+      const apiKey = "";
       let customKey = "";
+      let customProxy = "";
       try {
         customKey = (localStorage.getItem('wlm_custom_gemini_key') || '').trim();
+        customProxy = (localStorage.getItem('wlm_custom_gemini_proxy') || '').trim();
       } catch (e) {}
-      const effectiveKey = customKey || apiKey;
-
-      // Enviar la clave AQ. por el encabezado oficial x-goog-api-key en el endpoint nativo de Gemini
-      const requests = [
-        {
-          url: `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent`,
-          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': effectiveKey }
-        },
-        {
-          url: `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`,
-          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': effectiveKey }
-        },
-        {
-          url: `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(effectiveKey)}`,
-          headers: { 'Content-Type': 'application/json' }
-        }
-      ];
 
       const payload = {
         contents,
@@ -2594,6 +2580,52 @@
           parts: [{ text: systemPrompt }]
         }
       };
+
+      const requests = [];
+
+      if (customKey) {
+        // Si el usuario guardó su propia API Key en su navegador
+        requests.push({
+          url: `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(customKey)}`,
+          headers: { 'Content-Type': 'application/json' }
+        });
+        requests.push({
+          url: `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(customKey)}`,
+          headers: { 'Content-Type': 'application/json' }
+        });
+        if (customKey.startsWith('AQ.')) {
+          requests.push({
+            url: `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`,
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': customKey }
+          });
+        }
+      } else {
+        // 1) Si existe proxy configurado (o Netlify Function en producción), probarlo primero en host externo
+        const isNetlifyOrCustomHost = typeof window !== 'undefined' &&
+          !window.location.hostname.includes('googleusercontent') &&
+          window.location.protocol.startsWith('http');
+
+        if (customProxy) {
+          requests.push({
+            url: customProxy,
+            headers: { 'Content-Type': 'application/json' }
+          });
+        }
+
+        // 2) Endpoint estándar de Gemini (en vista previa se inyecta automáticamente con apiKey = "")
+        requests.push({
+          url: `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`,
+          headers: { 'Content-Type': 'application/json' }
+        });
+
+        // 3) Respaldo automático para Netlify Functions (/.netlify/functions/gemini)
+        if (!customProxy && isNetlifyOrCustomHost) {
+          requests.push({
+            url: '/.netlify/functions/gemini',
+            headers: { 'Content-Type': 'application/json' }
+          });
+        }
+      }
 
       let lastErr = 'sin respuesta';
       let lastStatus = 0;
@@ -2613,9 +2645,10 @@
               let detail = '';
               try {
                 const errJson = await response.json();
-                detail = errJson?.error?.message || '';
+                detail = errJson?.error?.message || errJson?.error || '';
               } catch (e) {}
               lastErr = detail ? `HTTP ${response.status}: ${detail}` : `HTTP ${response.status}`;
+              // Solo reintentar con backoff en errores temporales (429 o 5xx)
               if ((response.status === 429 || response.status >= 500) && attempt < delays.length) {
                 await new Promise((r) => setTimeout(r, delays[attempt]));
                 continue;
@@ -2624,12 +2657,18 @@
             }
 
             const result = await response.json();
-            const parts = result?.candidates?.[0]?.content?.parts || [];
-            const visibleParts = parts.filter((p) => !p.thought && typeof p.text === 'string');
-            const candidateText = (visibleParts.length ? visibleParts : parts)
-              .map((p) => p.text || '')
-              .join('')
-              .trim();
+            // Soporta tanto respuesta nativa de Gemini como respuesta simplificada { text } de un proxy Netlify
+            let candidateText = '';
+            if (typeof result?.text === 'string' && result.text.trim()) {
+              candidateText = result.text.trim();
+            } else {
+              const parts = result?.candidates?.[0]?.content?.parts || [];
+              const visibleParts = parts.filter((p) => !p.thought && typeof p.text === 'string');
+              candidateText = (visibleParts.length ? visibleParts : parts)
+                .map((p) => p.text || '')
+                .join('')
+                .trim();
+            }
 
             if (!candidateText) {
               lastErr = 'respuesta vacía';
@@ -3076,21 +3115,30 @@ Instrucciones clave:
 
     function openGeminiKeyModal() {
       let currentKey = '';
+      let currentProxy = '';
       try {
         currentKey = localStorage.getItem('wlm_custom_gemini_key') || '';
+        currentProxy = localStorage.getItem('wlm_custom_gemini_proxy') || '';
       } catch (e) {}
 
-      openModal('🔑 Configurar IA (Gemini API Key)', `
+      openModal('🔑 Configurar IA (Gemini / Netlify)', `
         <div class="flex flex-col gap-3">
           <p class="m-0 text-[11.5px] text-slate-600 leading-snug">
-            Puedes pegar aquí tu clave de API de <b>Google AI Studio</b> (empieza con <b>AQ.</b> o <b>AIza</b>) para conectar a <b>Messenger Bot 2009</b> con Gemini:
+            El código HTML <b>no guarda ninguna API Key</b> para que sea 100% seguro subirlo a Netlify. Conecta la IA usando una de estas dos opciones:
           </p>
-          <input id="gemini-api-key-input" type="password" class="wlm-input w-full" placeholder="AQ.... o AIza..." value="${escapeHtml(currentKey)}" />
+          <div class="flex flex-col gap-1">
+            <label class="text-[11px] font-semibold text-[#1e3a5f]">1. Tu API Key de Google AI Studio (solo en tu navegador):</label>
+            <input id="gemini-api-key-input" type="password" class="wlm-input w-full" placeholder="AIza..." value="${escapeHtml(currentKey)}" />
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="text-[11px] font-semibold text-[#1e3a5f]">2. O URL de tu Netlify Function (opcional):</label>
+            <input id="gemini-proxy-url-input" type="text" class="wlm-input w-full" placeholder="/.netlify/functions/gemini" value="${escapeHtml(currentProxy)}" />
+          </div>
           <div class="text-[10.5px] text-slate-500">
-            Se guarda solo en tu navegador (localStorage). Si la dejas vacía, usará la conexión automática por defecto.
+            Todo se guarda únicamente en tu navegador (localStorage). Si lo dejas vacío, usa la conexión automática o <code>/.netlify/functions/gemini</code> en Netlify.
           </div>
           <div class="flex justify-between items-center pt-1">
-            <button onclick="clearGeminiKeyFromModal()" class="aero-button text-red-700">Quitar clave</button>
+            <button onclick="clearGeminiKeyFromModal()" class="aero-button text-red-700">Limpiar</button>
             <div class="flex gap-2">
               <button onclick="closeModal()" class="aero-button">Cancelar</button>
               <button onclick="saveGeminiKeyFromModal()" class="aero-button aero-button-primary">Guardar</button>
@@ -3103,18 +3151,22 @@ Instrucciones clave:
 
     function saveGeminiKeyFromModal() {
       const val = (document.getElementById('gemini-api-key-input')?.value || '').trim();
+      const proxyVal = (document.getElementById('gemini-proxy-url-input')?.value || '').trim();
       try {
         if (val) localStorage.setItem('wlm_custom_gemini_key', val);
         else localStorage.removeItem('wlm_custom_gemini_key');
+        if (proxyVal) localStorage.setItem('wlm_custom_gemini_proxy', proxyVal);
+        else localStorage.removeItem('wlm_custom_gemini_proxy');
       } catch (e) {}
       botChatHistory = [];
       closeModal();
-      showToast('IA de Messenger Bot 2009', val ? 'API Key de Gemini guardada. ¡Ya puedes chatear con la IA!' : 'Clave eliminada.', BOT_CONTACT.avatar);
+      showToast('IA de Messenger Bot 2009', (val || proxyVal) ? 'Configuración de IA guardada. ¡Ya puedes chatear con Gemini!' : 'Configuración restablecida.', BOT_CONTACT.avatar);
     }
 
     function clearGeminiKeyFromModal() {
       try {
         localStorage.removeItem('wlm_custom_gemini_key');
+        localStorage.removeItem('wlm_custom_gemini_proxy');
       } catch (e) {}
       botChatHistory = [];
       closeModal();
