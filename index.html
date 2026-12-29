@@ -2576,7 +2576,7 @@
         }
       };
 
-      const delays = [1000, 2000];
+      const delays = [1000, 2000, 4000];
       for (let attempt = 0; attempt <= delays.length; attempt++) {
         try {
           const response = await fetch(apiUrl, {
@@ -2586,7 +2586,6 @@
           });
 
           if (!response.ok) {
-            // Solo reintentar en throttling (429) o errores temporales del servidor (5xx)
             if ((response.status === 429 || response.status >= 500) && attempt < delays.length) {
               await new Promise((r) => setTimeout(r, delays[attempt]));
               continue;
@@ -2614,9 +2613,6 @@
     }
 
     async function callGeminiBot(userMsg) {
-      const apiKey = "";
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-
       const systemPrompt = `Eres "Messenger Bot 2009", un amigo nostálgico, carismático y divertido conectado en Windows Live Messenger en el año 2009.
 Reglas:
 - Responde directamente y de forma natural a lo que te diga o pregunte el usuario en español (como un amigo real en el MSN de 2009, con mensajes cortos o medianos de chat).
@@ -2650,58 +2646,114 @@ Reglas:
         userParts.push({ text: userMsg.text || 'Hola' });
       }
 
+      const contentsToSend = buildSafeBotContents(userParts);
+      let res = await fetchGeminiContent(contentsToSend, systemPrompt);
+
+      // Si falló con el historial acumulado, reintentar solo con el turno actual
+      if (!res.ok && contentsToSend.length > 1) {
+        res = await fetchGeminiContent([{ role: 'user', parts: userParts }], systemPrompt);
+        if (res.ok) botChatHistory = [];
+      }
+
+      if (!res.ok || !res.text) return null;
+
       botChatHistory.push({ role: 'user', parts: userParts });
+      botChatHistory.push({ role: 'model', parts: [{ text: res.text }] });
       if (botChatHistory.length > 16) {
         botChatHistory = botChatHistory.slice(-16);
       }
 
-      const sendRequest = async (contentsToSend) => {
-        const response = await fetch(apiUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: contentsToSend,
-            systemInstruction: { parts: [{ text: systemPrompt }] }
-          })
-        });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const result = await response.json();
-        const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!text) throw new Error('Respuesta vacía');
-        return text.trim();
+      const parsed = parseBotResponseText(res.text);
+      return {
+        reply: parsed.reply || '¡Aquí ando conectado! :)',
+        action: parsed.action,
+        winkId: parsed.winkId
+      };
+    }
+
+    async function triggerBotReply(userMsg) {
+      if (!currentUser) return;
+      setBotTypingIndicator(true);
+
+      let botRes = await callGeminiBot(userMsg);
+      setBotTypingIndicator(false);
+
+      if (!botRes) {
+        // Respaldo variado si la red tarda o falla momentáneamente
+        const fallbacks = [
+          '¡Ey! Se me cortó un segundito el Prodigy Infinitum, ¿me repites eso? :P',
+          '¡Jaja aquí ando! ¿Qué música andas escuchando hoy? (8)',
+          '¡Qué buena onda! Cuéntame más, aquí sigo conectado :)',
+          '¡Oye! Mándame un zumbido o un dibujo en Escribir a mano a ver qué tal (H)'
+        ];
+        const lowerText = String(userMsg.text || '').toLowerCase();
+        if (userMsg.type === 'nudge' || lowerText.includes('zumbido')) {
+          botRes = { reply: '¡Órale! Toma tu zumbido de regreso jajaja :D', action: 'nudge', winkId: 'wink-silly' };
+        } else if (userMsg.type === 'wink' || lowerText.includes('guiño') || lowerText.includes('silly')) {
+          botRes = { reply: '¡Mira este guiño clásico de 2009! :P', action: 'wink', winkId: 'wink-silly' };
+        } else {
+          botRes = {
+            reply: fallbacks[Math.floor(Math.random() * fallbacks.length)],
+            action: 'none',
+            winkId: 'wink-silly'
+          };
+        }
+      }
+
+      const replyMsg = {
+        id: `bot_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        from: BOT_CONTACT.email,
+        fromNick: BOT_CONTACT.nick,
+        to: currentUser.email,
+        text: botRes.reply,
+        type: 'text',
+        color: '#0066cc',
+        timestamp: Date.now()
       };
 
-      try {
-        let rawText;
-        try {
-          rawText = await sendRequest(botChatHistory);
-        } catch (firstErr) {
-          // Si falló por historial, reintentar solo con el turno actual
-          rawText = await sendRequest([{ role: 'user', parts: userParts }]);
-          botChatHistory = [{ role: 'user', parts: userParts }];
-        }
+      allMessages.push(replyMsg);
+      playSound('message');
+      renderChatMessages(BOT_CONTACT.email);
 
-        botChatHistory.push({ role: 'model', parts: [{ text: rawText }] });
+      if (!openChats[BOT_CONTACT.email]) {
+        showToast(BOT_CONTACT.nick, botRes.reply, BOT_CONTACT.avatar, () => openChatWith(BOT_CONTACT.email));
+      }
 
-        let action = 'none';
-        let winkId = 'wink-silly';
-        let cleanReply = rawText;
-
-        if (/\[ZUMBIDO\]/i.test(cleanReply)) {
-          action = 'nudge';
-          cleanReply = cleanReply.replace(/\[ZUMBIDO\]/gi, '').trim();
-        }
-        const winkMatch = cleanReply.match(/\[WINK:([a-z-]+)\]/i);
-        if (winkMatch) {
-          action = 'wink';
-          winkId = winkMatch[1].toLowerCase();
-          cleanReply = cleanReply.replace(/\[WINK:[a-z-]+\]/gi, '').trim();
-        }
-
-        return { reply: cleanReply || '¡Aquí ando conectado! :)', action, winkId };
-      } catch (err) {
-        botChatHistory.pop();
-        return null;
+      if (botRes.action === 'nudge') {
+        setTimeout(() => {
+          if (!currentUser) return;
+          allMessages.push({
+            id: `bot_nudge_${Date.now()}`,
+            from: BOT_CONTACT.email,
+            fromNick: BOT_CONTACT.nick,
+            to: currentUser.email,
+            text: '¡Zumbido!',
+            type: 'nudge',
+            timestamp: Date.now()
+          });
+          if (!openChats[BOT_CONTACT.email]) openChatWith(BOT_CONTACT.email);
+          playSound('nudge');
+          shakeChatWindow(BOT_CONTACT.email);
+          renderChatMessages(BOT_CONTACT.email);
+        }, 650);
+      } else if (botRes.action === 'wink') {
+        setTimeout(() => {
+          if (!currentUser) return;
+          const validWink = WINKS.find((w) => w.id === botRes.winkId) || WINKS[0];
+          allMessages.push({
+            id: `bot_wink_${Date.now()}`,
+            from: BOT_CONTACT.email,
+            fromNick: BOT_CONTACT.nick,
+            to: currentUser.email,
+            text: validWink.name,
+            type: 'wink',
+            winkId: validWink.id,
+            timestamp: Date.now()
+          });
+          if (!openChats[BOT_CONTACT.email]) openChatWith(BOT_CONTACT.email);
+          playWinkInWindow(BOT_CONTACT.email, validWink.id);
+          renderChatMessages(BOT_CONTACT.email);
+        }, 650);
       }
     }
 
