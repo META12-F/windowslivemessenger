@@ -1,0 +1,3158 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Windows Live Messenger 2009</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* ==========================================================================
+       ESTÉTICA FRUTIGER AERO / WINDOWS VISTA & 7 / WLM 2009 (WAVE 3)
+       ========================================================================== */
+    :root {
+      --wlm-font: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      --aero-border: rgba(255, 255, 255, 0.75);
+      --aero-outer: rgba(24, 65, 110, 0.65);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    input, textarea, .selectable {
+      user-select: text;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--wlm-font);
+      font-size: 12px;
+      color: #1e293b;
+      min-height: 100vh;
+      overflow-x: hidden;
+      /* Fondo estilo escritorio Windows 7 / Frutiger Aero */
+      background:
+        radial-gradient(circle at 18% 20%, rgba(125, 211, 252, 0.75) 0%, transparent 45%),
+        radial-gradient(circle at 82% 80%, rgba(56, 189, 248, 0.55) 0%, transparent 50%),
+        linear-gradient(135deg, #0b4f8c 0%, #197bbd 40%, #48b2e8 75%, #89d8f5 100%);
+      background-attachment: fixed;
+    }
+
+    /* Marco de ventana Windows Vista/7 Aero Glass */
+    .aero-window {
+      background: rgba(206, 232, 252, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--aero-outer);
+      border-radius: 8px;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.9),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.45),
+        0 14px 36px rgba(0, 25, 60, 0.45);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .aero-titlebar {
+      height: 28px;
+      padding: 0 6px 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: linear-gradient(180deg,
+        rgba(255, 255, 255, 0.75) 0%,
+        rgba(215, 237, 252, 0.6) 48%,
+        rgba(176, 216, 245, 0.65) 52%,
+        rgba(205, 233, 252, 0.75) 100%);
+      cursor: default;
+    }
+
+    .aero-title-text {
+      font-size: 12px;
+      color: #0f2942;
+      text-shadow: 0 0 6px rgba(255, 255, 255, 0.95), 0 1px 1px rgba(255, 255, 255, 0.8);
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Botones clásicos de ventana Vista/7 */
+    .aero-controls {
+      display: flex;
+      align-items: flex-start;
+      height: 20px;
+      margin-top: -8px;
+      border-radius: 0 0 5px 5px;
+      overflow: hidden;
+      border: 1px solid rgba(30, 60, 95, 0.45);
+      border-top: none;
+      box-shadow: 0 1px 2px rgba(255, 255, 255, 0.6);
+    }
+
+    .aero-btn-ctrl {
+      width: 28px;
+      height: 19px;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      color: #1e293b;
+      cursor: pointer;
+      background: linear-gradient(180deg, rgba(255,255,255,0.85) 0%, rgba(215,232,248,0.75) 50%, rgba(185,212,235,0.8) 51%, rgba(220,238,252,0.85) 100%);
+      border-right: 1px solid rgba(30, 60, 95, 0.25);
+      transition: filter 0.15s;
+    }
+
+    .aero-btn-ctrl:hover {
+      background: linear-gradient(180deg, #e0f2fe 0%, #7dd3fc 50%, #38bdf8 51%, #bae6fd 100%);
+    }
+
+    .aero-btn-close {
+      width: 42px;
+      border-right: none;
+      color: #fff;
+      font-weight: bold;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+      background: linear-gradient(180deg, #f59b8c 0%, #e0533c 48%, #c72814 52%, #e66047 100%);
+    }
+
+    .aero-btn-close:hover {
+      background: linear-gradient(180deg, #ffb4a6 0%, #f5482e 48%, #d91c04 52%, #ff6a4f 100%);
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.8);
+    }
+
+    /* Barra de menú clásica */
+    .wlm-menubar {
+      background: linear-gradient(180deg, #f5fafe 0%, #dfeefb 50%, #d1e6f8 51%, #e5f2fc 100%);
+      border-bottom: 1px solid #a9c7e2;
+      padding: 2px 6px;
+      display: flex;
+      gap: 2px;
+      font-size: 11px;
+      position: relative;
+      z-index: 30;
+    }
+
+    .wlm-menu-item {
+      padding: 2px 7px;
+      border-radius: 3px;
+      cursor: pointer;
+      color: #102a43;
+      position: relative;
+    }
+
+    .wlm-menu-item:hover, .wlm-menu-item.active {
+      background: linear-gradient(180deg, #ffffff 0%, #d6ecfc 50%, #bfe2fb 51%, #e1f2fd 100%);
+      box-shadow: inset 0 0 0 1px #7fb5e0;
+    }
+
+    .wlm-dropdown {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      min-width: 175px;
+      background: #f8fbfe;
+      border: 1px solid #8aa9c7;
+      border-radius: 4px;
+      box-shadow: 2px 4px 12px rgba(0, 0, 0, 0.2);
+      padding: 3px;
+      z-index: 100;
+      display: none;
+    }
+
+    .wlm-dropdown.open {
+      display: block;
+    }
+
+    .wlm-dropdown-item {
+      padding: 5px 10px;
+      border-radius: 3px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #1e293b;
+      font-size: 11.5px;
+    }
+
+    .wlm-dropdown-item:hover {
+      background: linear-gradient(180deg, #e8f4fe 0%, #cde7fc 100%);
+      box-shadow: inset 0 0 0 1px #8ec0e8;
+    }
+
+    /* Cabeceras 'Scene' personalizables de WLM 2009 */
+    .wlm-scene {
+      position: relative;
+      overflow: hidden;
+      border-bottom: 1px solid #9dc1de;
+      transition: background 0.3s ease;
+    }
+
+    .wlm-scene::before {
+      /* Curva brillante Frutiger Aero */
+      content: '';
+      position: absolute;
+      top: -35%;
+      left: -15%;
+      width: 130%;
+      height: 85%;
+      background: radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.12) 60%, transparent 70%);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .scene-classic {
+      background: linear-gradient(180deg, #3892d6 0%, #7ec2f0 38%, #c7e6fa 75%, #eef7fd 100%);
+    }
+    .scene-sunset {
+      background: linear-gradient(180deg, #d95b26 0%, #f59b42 40%, #fce0b6 78%, #fff7eb 100%);
+    }
+    .scene-green {
+      background: linear-gradient(180deg, #2b9c43 0%, #6dd17c 40%, #c6f2cc 78%, #effcf1 100%);
+    }
+    .scene-dark {
+      background: linear-gradient(180deg, #1e293b 0%, #3b526b 45%, #8fa5bd 82%, #e2e8f0 100%);
+    }
+    .scene-pink {
+      background: linear-gradient(180deg, #c93b88 0%, #f082bd 40%, #fad1e7 78%, #fdf2f8 100%);
+    }
+
+    /* Marco de estado brillante alrededor del Avatar (WLM 2009) */
+    .avatar-frame {
+      position: relative;
+      border-radius: 8px;
+      padding: 3px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow:
+        0 2px 5px rgba(0, 0, 0, 0.25),
+        inset 0 1px 1px rgba(255, 255, 255, 0.9);
+      transition: all 0.2s ease;
+    }
+
+    .avatar-frame img {
+      border-radius: 5px;
+      object-fit: cover;
+      background: #ffffff;
+      display: block;
+    }
+
+    .status-frame-online {
+      background: linear-gradient(180deg, #a6f77b 0%, #4cd92b 48%, #28a725 52%, #6ee850 100%);
+      border: 1px solid #1e7e1b;
+    }
+    .status-frame-busy {
+      background: linear-gradient(180deg, #fca5a5 0%, #ef4444 48%, #b91c1c 52%, #f87171 100%);
+      border: 1px solid #991b1b;
+    }
+    .status-frame-away {
+      background: linear-gradient(180deg, #fde68a 0%, #f59e0b 48%, #d97706 52%, #fbbf24 100%);
+      border: 1px solid #b45309;
+    }
+    .status-frame-offline {
+      background: linear-gradient(180deg, #e2e8f0 0%, #94a3b8 48%, #64748b 52%, #cbd5e1 100%);
+      border: 1px solid #475569;
+    }
+
+    /* Gema/cuadrito de estado en lista de contactos */
+    .status-gem {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      display: inline-block;
+      flex-shrink: 0;
+      box-shadow: inset 0 1px 1px rgba(255,255,255,0.85), 0 1px 2px rgba(0,0,0,0.2);
+    }
+    .gem-online { background: linear-gradient(180deg, #8df55b, #2db81d); border: 1px solid #1c7a12; }
+    .gem-busy { background: linear-gradient(180deg, #ff7b7b, #d61c1c); border: 1px solid #8f1111; }
+    .gem-away { background: linear-gradient(180deg, #ffd166, #e68a00); border: 1px solid #a36200; }
+    .gem-offline { background: linear-gradient(180deg, #e2e8f0, #94a3b8); border: 1px solid #64748b; }
+
+    /* Botones estilo Windows Vista/7 Aero */
+    .aero-button {
+      background: linear-gradient(180deg, #f8fcff 0%, #e1f0fc 48%, #c7e1f7 52%, #dff0fc 100%);
+      border: 1px solid #7aa3c7;
+      border-radius: 4px;
+      padding: 5px 14px;
+      font-size: 12px;
+      color: #0f2942;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(0, 0, 0, 0.08);
+      transition: all 0.15s;
+    }
+
+    .aero-button:hover {
+      background: linear-gradient(180deg, #ffffff 0%, #d2ebff 48%, #a6d6fa 52%, #d2ecff 100%);
+      border-color: #3c88c4;
+      box-shadow: inset 0 1px 0 #fff, 0 0 6px rgba(56, 146, 214, 0.5);
+    }
+
+    .aero-button:active {
+      background: linear-gradient(180deg, #b8dcf7 0%, #99ccf2 100%);
+    }
+
+    .aero-button-primary {
+      background: linear-gradient(180deg, #74c4f7 0%, #3892d6 48%, #1e73b8 52%, #3ca0e8 100%);
+      border: 1px solid #155a94;
+      color: #ffffff;
+      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+    }
+
+    .aero-button-primary:hover {
+      background: linear-gradient(180deg, #8fd3ff 0%, #44a4ed 48%, #2583cf 52%, #4fb1f7 100%);
+      border-color: #0f4c80;
+    }
+
+    /* Inputs clásicos */
+    .wlm-input {
+      border: 1px solid #8eb1ce;
+      border-radius: 3px;
+      padding: 4px 8px;
+      font-size: 12px;
+      background: #ffffff;
+      color: #0f172a;
+      outline: none;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    .wlm-input:focus {
+      border-color: #3892d6;
+      box-shadow: 0 0 4px rgba(56, 146, 214, 0.45);
+    }
+
+    /* Fila de contacto */
+    .contact-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+
+    .contact-row:hover {
+      background: linear-gradient(180deg, #f2f9ff 0%, #dceefb 100%);
+      border-color: #a6d0f0;
+    }
+
+    /* Animación de ZUMBIDO (Nudge) */
+    @keyframes wlm-nudge {
+      0%, 100% { transform: translate(0, 0); }
+      6% { transform: translate(-11px, -6px); }
+      12% { transform: translate(11px, 5px); }
+      18% { transform: translate(-10px, 7px); }
+      24% { transform: translate(10px, -7px); }
+      30% { transform: translate(-8px, 4px); }
+      36% { transform: translate(6px, -4px); }
+      44% { transform: translate(0, 0); }
+      52% { transform: translate(-11px, 5px); }
+      58% { transform: translate(11px, -6px); }
+      64% { transform: translate(-9px, -5px); }
+      70% { transform: translate(9px, 6px); }
+      76% { transform: translate(-7px, -4px); }
+      84% { transform: translate(6px, 3px); }
+      92% { transform: translate(-3px, 2px); }
+    }
+
+    .nudge-shake {
+      animation: wlm-nudge 0.85s ease-in-out;
+    }
+
+    /* Animación de GUIÑO (Wink) clásica */
+    @keyframes wink-pop {
+      0% { transform: scale(0.2) rotate(-15deg); opacity: 0; }
+      20% { transform: scale(1.18) rotate(5deg); opacity: 1; }
+      50% { transform: scale(1.0) rotate(-3deg); opacity: 1; }
+      80% { transform: scale(1.08) rotate(2deg); opacity: 1; }
+      100% { transform: scale(0.35) rotate(0deg); opacity: 0; }
+    }
+
+    @keyframes silly-face-peek {
+      0% { transform: translateX(-85%) scale(0.85); opacity: 0; }
+      18% { transform: translateX(0%) scale(1.02); opacity: 1; }
+      32% { transform: translateX(6%) rotate(-4deg); opacity: 1; }
+      48% { transform: translateX(0%) rotate(4deg); opacity: 1; }
+      64% { transform: translateX(5%) rotate(-3deg); opacity: 1; }
+      82% { transform: translateX(0%) scale(1); opacity: 1; }
+      100% { transform: translateX(-85%) scale(0.85); opacity: 0; }
+    }
+
+    @keyframes knock-fist {
+      0%, 100% { transform: scale(0.4); opacity: 0; }
+      15% { transform: scale(1.3); opacity: 1; }
+      28% { transform: scale(0.85); opacity: 1; }
+      45% { transform: scale(1.38); opacity: 1; }
+      60% { transform: scale(0.9); opacity: 1; }
+      78% { transform: scale(1.25); opacity: 1; }
+      95% { transform: scale(0.5); opacity: 0; }
+    }
+
+    .wink-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 60;
+      overflow: hidden;
+      background: radial-gradient(circle, rgba(255,255,255,0.45) 0%, transparent 72%);
+    }
+
+    .wink-anim {
+      animation: wink-pop 2.3s ease-in-out forwards;
+      filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.3));
+    }
+
+    .wink-silly-anim {
+      animation: silly-face-peek 2.6s ease-in-out forwards;
+      filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.25));
+    }
+
+    .wink-knock-anim {
+      animation: knock-fist 2.2s ease-in-out forwards;
+      filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.35));
+    }
+
+    /* Barra superior clásica de ventana de conversación WLM */
+    .wlm-chat-top-toolbar {
+      background: linear-gradient(180deg, #eff7fd 0%, #d2e7fa 48%, #b9daf6 52%, #d8ecfc 100%);
+      border-bottom: 1px solid #8eb6d8;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.9);
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px 8px;
+      overflow-x: auto;
+    }
+
+    .wlm-top-tool-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      color: #103254;
+      font-size: 10px;
+      line-height: 1.15;
+      white-space: nowrap;
+      transition: all 0.12s;
+    }
+
+    .wlm-top-tool-btn:hover {
+      background: linear-gradient(180deg, rgba(255,255,255,0.95) 0%, rgba(209,235,255,0.9) 100%);
+      border-color: #7eb0db;
+      box-shadow: inset 0 1px 0 #fff;
+    }
+
+    /* Cuadrícula clásica "Mis Emoticonos" estilo MSN/WLM */
+    .msn-emoticon-picker {
+      background: linear-gradient(180deg, #f4f9fe 0%, #e4f1fb 100%);
+      border: 1px solid #6b9bc7;
+      border-radius: 5px;
+      box-shadow: 0 8px 24px rgba(10, 35, 65, 0.35), inset 0 1px 0 #fff;
+      width: 288px;
+      padding: 6px;
+    }
+
+    .msn-em-cell {
+      width: 28px;
+      height: 28px;
+      background: #ffffff;
+      border: 1px solid #c9ddf0;
+      border-radius: 2px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.1s;
+    }
+
+    .msn-em-cell:hover {
+      border-color: #2b7cc4;
+      background: #e3f2fd;
+      transform: scale(1.12);
+      z-index: 2;
+      box-shadow: 0 0 4px rgba(43, 124, 196, 0.5);
+    }
+
+    /* Pestañas Escribir / Escribir a mano */
+    .wlm-mode-tab {
+      font-size: 10.5px;
+      padding: 2px 9px;
+      border: 1px solid #96bcde;
+      border-top: none;
+      border-radius: 0 0 4px 4px;
+      background: linear-gradient(180deg, #e1effb 0%, #cbe2f7 100%);
+      color: #2b4c6f;
+      cursor: pointer;
+    }
+
+    .wlm-mode-tab.active {
+      background: #ffffff;
+      color: #0f2942;
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+    }
+
+    /* Fondos clásicos de conversación WLM */
+    .chat-bg-classic { background: #ffffff; }
+    .chat-bg-hearts {
+      background-color: #fff5f8;
+      background-image: radial-gradient(#fbcfe8 1.5px, transparent 1.5px), radial-gradient(#f9a8d4 1.5px, #fff5f8 1.5px);
+      background-size: 24px 24px;
+      background-position: 0 0, 12px 12px;
+    }
+    .chat-bg-koi {
+      background: linear-gradient(180deg, #e0f7fa 0%, #eefcff 55%, #d6f3f8 100%);
+    }
+    .chat-bg-lavender {
+      background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 50%, #faf5ff 100%);
+    }
+    .chat-bg-planets {
+      background: linear-gradient(180deg, #e8f0fe 0%, #f1f5f9 60%, #e0e7ff 100%);
+    }
+
+    /* Toast WLM 2009 en esquina inferior derecha */
+    @keyframes toast-slide-up {
+      from { transform: translateY(120%); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    /* Estilos fieles del diálogo clásico "My Display Picture" (MSN / WLM) */
+    .msn-dp-dialog {
+      background: #ece9d8;
+      color: #000000;
+      font-family: Tahoma, 'Segoe UI', sans-serif;
+      font-size: 11.5px;
+    }
+
+    .msn-dp-listbox {
+      background: #ffffff;
+      border: 2px inset #7f9db9;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .msn-dp-list-header {
+      background: linear-gradient(180deg, #ffffff 0%, #ece9d8 85%, #d6d2c2 100%);
+      border-bottom: 1px solid #aca899;
+      padding: 3px 6px;
+      font-size: 11px;
+      color: #000000;
+    }
+
+    .msn-dp-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 3px 5px;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+
+    .msn-dp-row img {
+      width: 44px;
+      height: 44px;
+      object-fit: cover;
+      border: 1px solid #d4d0c8;
+      background: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .msn-dp-row.selected {
+      background: #316ac5;
+      color: #ffffff;
+      border: 1px dotted #ffff00;
+    }
+
+    .msn-dp-preview-box {
+      width: 116px;
+      height: 116px;
+      background: #ffffff;
+      border: 2px inset #7f9db9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+    }
+
+    .msn-dp-preview-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #ffffff;
+    }
+
+    .msn-xp-btn {
+      background: linear-gradient(180deg, #ffffff 0%, #f0efe7 75%, #d6d3c8 100%);
+      border: 1px solid #003c74;
+      border-radius: 3px;
+      padding: 4px 12px;
+      font-size: 11.5px;
+      color: #000000;
+      cursor: pointer;
+      min-width: 78px;
+      box-shadow: inset 0 1px 0 #ffffff;
+    }
+
+    .msn-xp-btn:hover {
+      border-color: #e69d00;
+      box-shadow: inset 0 0 0 1px #f8c762;
+    }
+
+    .msn-xp-btn:active {
+      background: linear-gradient(180deg, #e5e4dc 0%, #f3f2eb 100%);
+    }
+
+    .msn-xp-btn-default {
+      box-shadow: inset 0 0 0 1px #69a7e3, inset 0 1px 0 #ffffff;
+    }
+
+    .wlm-toast {
+      width: 260px;
+      background: linear-gradient(180deg, #e5f3fc 0%, #ffffff 35%, #d6ebfa 100%);
+      border: 1px solid #5e94c4;
+      border-radius: 6px;
+      box-shadow: 0 6px 20px rgba(0, 30, 60, 0.35), inset 0 1px 0 #fff;
+      overflow: hidden;
+      animation: toast-slide-up 0.35s ease-out;
+      cursor: pointer;
+    }
+
+    /* Scrollbar sutil estilo Windows 7 */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #eef6fc;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, #cbe3f7, #9ac4e8);
+      border: 1px solid #7aa8cf;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: linear-gradient(180deg, #a6d0f2, #76b1e3);
+    }
+
+    /* Responsividad para ventanas de chat en móvil */
+    @media (max-width: 640px) {
+      .chat-window-instance {
+        width: 96vw !important;
+        left: 2vw !important;
+        top: 4vh !important;
+        height: 88vh !important;
+      }
+      .chat-avatars-col {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="p-2 sm:p-4 flex items-center justify-center sm:justify-start sm:items-start">
+
+  <!-- ========================================================================
+       1. PANTALLA DE INICIO DE SESIÓN (WLM 2009)
+       ======================================================================== -->
+  <div id="login-screen" class="aero-window w-full max-w-[360px] mx-auto my-auto z-20">
+    <div class="aero-titlebar">
+      <div class="aero-title-text">
+        <span class="w-4 h-4 inline-flex items-center justify-center" id="title-logo-login"></span>
+        <span>Windows Live Messenger</span>
+      </div>
+      <div class="aero-controls">
+        <button class="aero-btn-ctrl" title="Minimizar">—</button>
+        <button class="aero-btn-ctrl" title="Maximizar">▢</button>
+        <button class="aero-btn-ctrl aero-btn-close" title="Cerrar">✕</button>
+      </div>
+    </div>
+
+    <!-- Banner celeste brillante clásico -->
+    <div class="wlm-scene scene-classic px-4 pt-3 pb-5 flex flex-col items-center">
+      <div class="flex items-center gap-2 self-start mb-3">
+        <div id="banner-logo-login"></div>
+        <span class="text-white font-semibold text-sm drop-shadow">Windows Live Messenger</span>
+      </div>
+
+      <!-- Avatar grande con borde brillante según estado -->
+      <div id="login-avatar-frame" class="avatar-frame status-frame-online mb-1">
+        <img id="login-avatar-img" src="https://api.dicebear.com/7.x/fun-emoji/svg?seed=Messenger2009" alt="Avatar" class="w-20 h-20" />
+      </div>
+      <div class="text-[11px] text-[#0f3b66] font-medium mt-1" id="login-mode-subtitle">Inicia sesión con tu cuenta de correo</div>
+    </div>
+
+    <!-- Formulario de inicio de sesión / registro -->
+    <div class="bg-gradient-to-b from-[#eef7fd] to-[#ffffff] p-4 flex flex-col gap-3">
+      <div id="login-error-box" class="hidden bg-red-50 border border-red-300 text-red-700 text-[11px] px-2.5 py-1.5 rounded"></div>
+
+      <!-- Campo Nick (solo visible al crear cuenta) -->
+      <div id="register-nick-group" class="hidden flex-col gap-1">
+        <label class="text-[11px] font-semibold text-[#1e3a5f]">Tu Nickname (Nombre visible):</label>
+        <input id="input-nick" type="text" class="wlm-input w-full" placeholder="Ej: ::Luisl 2009::" />
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <label class="text-[11px] font-semibold text-[#1e3a5f]">Correo electrónico:</label>
+        <input id="input-email" type="email" class="wlm-input w-full" placeholder="ejemplo@hotmail.com" />
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <label class="text-[11px] font-semibold text-[#1e3a5f]">Contraseña:</label>
+        <input id="input-password" type="password" class="wlm-input w-full" placeholder="•••••••• (opcional)" />
+      </div>
+
+      <div class="flex items-center justify-between gap-2">
+        <label class="text-[11px] text-[#1e3a5f]">Iniciar sesión como:</label>
+        <select id="login-status-select" class="wlm-input text-[11px] py-1">
+          <option value="online">🟢 Conectado</option>
+          <option value="busy">🔴 Ocupado</option>
+          <option value="away">🟠 Ausente</option>
+          <option value="offline">⚪ Sin conexión</option>
+        </select>
+      </div>
+
+      <div class="flex flex-col gap-1 text-[11px] text-[#334155]">
+        <label class="flex items-center gap-1.5 cursor-pointer">
+          <input type="checkbox" checked class="accent-[#3892d6]" /> Recordar mi cuenta
+        </label>
+        <label class="flex items-center gap-1.5 cursor-pointer">
+          <input type="checkbox" class="accent-[#3892d6]" /> Iniciar sesión automáticamente
+        </label>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-2 mt-1">
+        <button id="btn-auth-submit" class="aero-button aero-button-primary px-5 py-1.5 w-full sm:w-auto">Iniciar sesión</button>
+        <button id="btn-quick-demo" class="aero-button px-4 py-1.5 w-full sm:w-auto text-[#156025] font-semibold" title="Entrar al instante sin escribir nada">⚡ Entrar rápido (Demo)</button>
+      </div>
+
+      <div class="border-t border-[#cce0f0] pt-2.5 flex items-center justify-center text-[11px]">
+        <button id="btn-toggle-auth-mode" class="text-[#0066cc] hover:underline font-medium">Personalizar Nickname al entrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       2. VENTANA PRINCIPAL (LISTA DE CONTACTOS WLM 2009)
+       ======================================================================== -->
+  <div id="main-window" class="hidden aero-window w-full max-w-[355px] h-[92vh] max-h-[710px] sm:ml-4 sm:mt-2 z-20">
+    <!-- Barra de título Aero -->
+    <div class="aero-titlebar">
+      <div class="aero-title-text">
+        <span class="w-4 h-4 inline-flex items-center justify-center" id="title-logo-main"></span>
+        <span>Windows Live Messenger</span>
+      </div>
+      <div class="aero-controls">
+        <button class="aero-btn-ctrl" title="Minimizar">—</button>
+        <button class="aero-btn-ctrl" title="Maximizar">▢</button>
+        <button id="btn-close-main" class="aero-btn-ctrl aero-btn-close" title="Cerrar sesión">✕</button>
+      </div>
+    </div>
+
+    <!-- Barra de menú clásica -->
+    <div class="wlm-menubar" id="wlm-menubar">
+      <div class="wlm-menu-item" data-menu="menu-archivo">Archivo
+        <div class="wlm-dropdown" id="menu-archivo">
+          <div class="wlm-dropdown-item" onclick="setMyStatus('online')">🟢 Conectado</div>
+          <div class="wlm-dropdown-item" onclick="setMyStatus('busy')">🔴 Ocupado</div>
+          <div class="wlm-dropdown-item" onclick="setMyStatus('away')">🟠 Ausente</div>
+          <div class="wlm-dropdown-item" onclick="setMyStatus('offline')">⚪ Sin conexión</div>
+          <div class="border-t border-[#d0e2f2] my-1"></div>
+          <div class="wlm-dropdown-item text-red-700 font-medium" onclick="logoutUser()">🚪 Cerrar sesión</div>
+        </div>
+      </div>
+      <div class="wlm-menu-item" data-menu="menu-contactos">Contactos
+        <div class="wlm-dropdown" id="menu-contactos">
+          <div class="wlm-dropdown-item" onclick="openAddContactModal()">➕ Agregar contacto por correo</div>
+          <div class="wlm-dropdown-item" onclick="openDirectoryModal()">🌐 Directorio de la red</div>
+        </div>
+      </div>
+      <div class="wlm-menu-item" data-menu="menu-acciones">Acciones
+        <div class="wlm-dropdown" id="menu-acciones">
+          <div class="wlm-dropdown-item" onclick="openChatWith('bot2009@live.com')">💬 Enviar mensaje a Bot 2009</div>
+        </div>
+      </div>
+      <div class="wlm-menu-item" data-menu="menu-herramientas">Herramientas
+        <div class="wlm-dropdown" id="menu-herramientas">
+          <div class="wlm-dropdown-item" id="menu-toggle-sound" onclick="toggleSounds()">🔊 Sonidos: Activados</div>
+          <div class="wlm-dropdown-item" onclick="openAllMsnSoundsModal()">🎵 Panel de los 4 Sonidos MSN</div>
+          <div class="wlm-dropdown-item" onclick="openNudgeSoundModal()">🔔 Sonidos de Messenger (MP3)</div>
+          <div class="wlm-dropdown-item" onclick="openAvatarModal()">🖼️ Cambiar imagen para mostrar</div>
+        </div>
+      </div>
+      <div class="wlm-menu-item" data-menu="menu-ayuda">Ayuda
+        <div class="wlm-dropdown" id="menu-ayuda">
+          <div class="wlm-dropdown-item" onclick="openAboutModal()">ℹ️ Acerca de WLM 2009</div>
+        </div>
+      </div>
+      <div class="wlm-menu-item font-semibold text-[#0b5394]" data-menu="menu-plus">Plus!
+        <div class="wlm-dropdown" id="menu-plus">
+          <div class="px-2 py-1 text-[10px] font-bold text-[#475569]">Color de tu Nick (Plus!)</div>
+          <div class="flex flex-wrap gap-1.5 p-2">
+            <button class="w-5 h-5 rounded border border-slate-400" style="background:#0f2942" onclick="setNickColor('#0f2942')"></button>
+            <button class="w-5 h-5 rounded border border-slate-400" style="background:#cc0000" onclick="setNickColor('#cc0000')"></button>
+            <button class="w-5 h-5 rounded border border-slate-400" style="background:#0066cc" onclick="setNickColor('#0066cc')"></button>
+            <button class="w-5 h-5 rounded border border-slate-400" style="background:#008a2e" onclick="setNickColor('#008a2e')"></button>
+            <button class="w-5 h-5 rounded border border-slate-400" style="background:#9900cc" onclick="setNickColor('#9900cc')"></button>
+            <button class="w-5 h-5 rounded border border-slate-400" style="background:#d9480f" onclick="setNickColor('#d9480f')"></button>
+            <button class="w-5 h-5 rounded border border-slate-400" style="background:#c2185b" onclick="setNickColor('#c2185b')"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cabecera 'Scene' personalizable -->
+    <div id="main-scene-header" class="wlm-scene scene-classic px-3 pt-2 pb-2">
+      <div class="flex items-center justify-between mb-1.5 relative z-10">
+        <div class="flex items-center gap-1.5">
+          <div id="mini-logo-header"></div>
+          <span class="text-white text-[11px] font-semibold drop-shadow">Windows Live Messenger</span>
+        </div>
+        <!-- Botón de pincel para cambiar Scene -->
+        <button id="btn-cycle-scene" class="text-[12px] px-1.5 py-0.5 rounded hover:bg-white/40 transition" title="Cambiar escena / tema">🎨</button>
+      </div>
+
+      <!-- Perfil del usuario -->
+      <div class="flex items-start gap-2.5 relative z-10">
+        <div id="my-avatar-frame" class="avatar-frame status-frame-online cursor-pointer shrink-0" onclick="openAvatarModal()" title="Haz clic para cambiar tu imagen">
+          <img id="my-avatar-img" src="https://api.dicebear.com/7.x/fun-emoji/svg?seed=User2009" alt="Mi Avatar" class="w-12 h-12" />
+        </div>
+
+        <div class="flex-1 min-w-0">
+          <!-- Nick editable + selector de estado -->
+          <div class="flex items-center gap-1 flex-wrap">
+            <span id="my-nick-display" class="font-bold text-[13px] truncate cursor-pointer hover:underline" title="Clic para editar tu Nick" onclick="editMyNick()">Cargando...</span>
+            <select id="my-status-select" class="bg-transparent text-[11px] text-[#1e3a5f] font-medium cursor-pointer outline-none" onchange="setMyStatus(this.value)">
+              <option value="online">(Conectado)</option>
+              <option value="busy">(Ocupado)</option>
+              <option value="away">(Ausente)</option>
+              <option value="offline">(Sin conexión)</option>
+            </select>
+          </div>
+
+          <!-- Mensaje Personal (PSM) editable en línea -->
+          <div class="flex items-center gap-1 mt-0.5">
+            <input id="my-psm-input" type="text" class="bg-transparent hover:bg-white/60 focus:bg-white text-[11px] text-[#334155] w-full px-1 py-0.5 rounded border border-transparent focus:border-[#7fb5e0] outline-none" placeholder="Escribe un mensaje personal..." />
+            <button id="btn-toggle-music" class="text-[12px] px-1 rounded hover:bg-white/50" title="Activar/Desactivar canción 🎵">🎵</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de accesos rápidos bajo el perfil -->
+      <div class="flex items-center justify-between mt-2 pt-1.5 border-t border-white/50 relative z-10 text-[13px]">
+        <div class="flex items-center gap-2.5">
+          <button onclick="openHotmailInboxModal()" class="hover:scale-110 transition flex items-center gap-0.5 text-[11px] font-bold text-[#0f3b66]" title="Windows Live Hotmail (Correo nuevo)">
+            <span class="text-[13px]">✉️</span>
+            <span id="hotmail-unread-badge" class="text-[10px] text-[#0066cc]">(1)</span>
+          </button>
+          <button onclick="openDirectoryModal()" class="hover:scale-110 transition" title="Directorio Global de la Red">🌐</button>
+          <button onclick="openAddContactModal()" class="hover:scale-110 transition" title="Agregar contacto por correo">📧</button>
+          <button onclick="openAvatarModal()" class="hover:scale-110 transition" title="Cambiar foto de perfil">🖼️</button>
+          <button onclick="openAllMsnSoundsModal()" class="hover:scale-110 transition" title="Probar los 4 sonidos clásicos de MSN">🎵</button>
+        </div>
+        <span id="my-email-badge" class="text-[10px] text-[#1e40af] truncate max-w-[140px] font-medium"></span>
+      </div>
+    </div>
+
+    <!-- Barra de búsqueda + Botón verde Agregar Contacto -->
+    <div class="bg-[#f4f9fd] px-2.5 py-2 border-b border-[#cde0f0] flex items-center gap-1.5">
+      <div class="relative flex-1">
+        <input id="search-contacts-input" type="text" class="wlm-input w-full pr-6 text-[11px]" placeholder="Buscar contactos o en la web..." />
+        <span class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]">🔍</span>
+      </div>
+      <button onclick="openAddContactModal()" class="aero-button px-2 py-1 text-[11px] flex items-center gap-1" title="Agregar un contacto por correo">
+        <span class="text-green-600 font-bold text-sm leading-none">+</span>
+      </button>
+      <button onclick="openDirectoryModal()" class="aero-button px-2 py-1 text-[11px]" title="Ver todos los usuarios registrados">👥</button>
+    </div>
+
+    <!-- Cuerpo central: Barra lateral izquierda + Lista de contactos -->
+    <div class="flex flex-1 min-h-0 bg-white">
+      <!-- Barra lateral clásica izquierda -->
+      <div class="w-9 bg-gradient-to-b from-[#edf6fc] to-[#d9ecfa] border-r border-[#c6ddf0] flex flex-col items-center py-2 gap-3 text-[15px] shrink-0">
+        <button class="w-7 h-7 rounded bg-white/80 border border-[#96c0e3] flex items-center justify-center shadow-sm" title="Contactos">👥</button>
+        <button onclick="openHotmailInboxModal()" class="w-7 h-7 rounded hover:bg-white/70 flex items-center justify-center" title="Correo Hotmail">📧</button>
+        <button onclick="openDirectoryModal()" class="w-7 h-7 rounded hover:bg-white/70 flex items-center justify-center" title="Directorio Global">🌐</button>
+        <button onclick="openAddContactModal()" class="w-7 h-7 rounded hover:bg-white/70 flex items-center justify-center" title="Agregar por correo">✉️</button>
+        <button onclick="openAvatarModal()" class="w-7 h-7 rounded hover:bg-white/70 flex items-center justify-center" title="Avatares">😊</button>
+        <button onclick="openAllMsnSoundsModal()" class="w-7 h-7 rounded hover:bg-white/70 flex items-center justify-center" title="Panel de los 4 Sonidos Clásicos de MSN">🎵</button>
+        <button onclick="toggleSounds()" class="w-7 h-7 rounded hover:bg-white/70 flex items-center justify-center" title="Sonidos">🔔</button>
+      </div>
+
+      <!-- Lista de contactos colapsable -->
+      <div class="flex-1 overflow-y-auto p-1.5" id="contacts-list-container">
+        <!-- Grupo Conectados -->
+        <div class="mb-2">
+          <button onclick="toggleGroup('online')" class="w-full flex items-center gap-1 text-[11.5px] font-bold text-[#1e3a5f] py-1 px-1 hover:bg-[#eef6fc] rounded">
+            <span id="arrow-online" class="text-[9px]">▼</span>
+            <span>Conectados (<span id="count-online">0</span>)</span>
+          </button>
+          <div id="list-online" class="flex flex-col gap-0.5 mt-0.5"></div>
+        </div>
+
+        <!-- Grupo Desconectados -->
+        <div>
+          <button onclick="toggleGroup('offline')" class="w-full flex items-center gap-1 text-[11.5px] font-bold text-[#475569] py-1 px-1 hover:bg-[#eef6fc] rounded">
+            <span id="arrow-offline" class="text-[9px]">▼</span>
+            <span>Desconectados (<span id="count-offline">0</span>)</span>
+          </button>
+          <div id="list-offline" class="flex flex-col gap-0.5 mt-0.5"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Banner inferior Advertisement / Windows Live Messenger -->
+    <div class="bg-gradient-to-b from-[#e4f2fc] to-[#cce5f7] border-t border-[#a9c8e2] px-3 py-2">
+      <div class="text-[9.5px] text-[#5c7c99] mb-1">Advertisement</div>
+      <div class="h-12 rounded border border-[#5f95c2] bg-gradient-to-r from-[#d4eefc] via-[#4ea5e0] to-[#1e5c94] flex items-center justify-between px-3 shadow-inner overflow-hidden relative">
+        <div class="flex items-center gap-2 z-10">
+          <span class="text-lg drop-shadow">🪟</span>
+          <span class="text-white font-semibold text-[13px] tracking-tight drop-shadow">Windows Live Messenger</span>
+        </div>
+        <div id="ad-logo-buddies" class="z-10"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenedor de Ventanas de Chat Flotantes -->
+  <div id="chat-windows-container" class="fixed inset-0 pointer-events-none z-40"></div>
+
+  <!-- Contenedor de Notificaciones Toast WLM 2009 -->
+  <div id="toast-container" class="fixed bottom-3 right-3 flex flex-col gap-2 z-50"></div>
+
+  <!-- ========================================================================
+       MODALES AERO (Agregar Contacto, Directorio, Avatar, Acerca de)
+       ======================================================================== -->
+  <div id="modal-backdrop" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-[2px] flex items-center justify-center p-3 z-50">
+    <div id="modal-box" class="aero-window w-full max-w-[380px]">
+      <div class="aero-titlebar">
+        <div class="aero-title-text" id="modal-title">Ventana</div>
+        <div class="aero-controls">
+          <button onclick="closeModal()" class="aero-btn-ctrl aero-btn-close">✕</button>
+        </div>
+      </div>
+      <div id="modal-content" class="bg-[#f4f9fd] p-4 text-[12px]"></div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       LÓGICA DE LA APLICACIÓN + FIREBASE AUTH & FIRESTORE EN TIEMPO REAL
+       ======================================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      signInAnonymously,
+      signInWithCustomToken,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      updateDoc,
+      addDoc,
+      collection,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    /* ------------------------------------------------------------------------
+       1. INICIALIZACIÓN DE FIREBASE
+       ------------------------------------------------------------------------ */
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'wlm-2009-nostalgia';
+    let firebaseConfig = null;
+    try {
+      firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+    } catch (e) {
+      firebaseConfig = null;
+    }
+
+    let app = null, auth = null, db = null;
+    if (firebaseConfig && firebaseConfig.apiKey) {
+      app = initializeApp(firebaseConfig);
+      auth = getAuth(app);
+      db = getFirestore(app);
+    }
+
+    /* ------------------------------------------------------------------------
+       2. ESTADO GLOBAL DE LA APLICACIÓN
+       ------------------------------------------------------------------------ */
+    const SCENES = ['scene-classic', 'scene-sunset', 'scene-green', 'scene-dark', 'scene-pink'];
+
+    function svgToDataUri(svg) {
+      return `data:image/svg+xml;utf8,${encodeURIComponent(svg.trim())}`;
+    }
+
+    // Fotos de perfil clásicas de MSN / Windows Live Messenger (Display Pictures icónicas)
+    const CLASSIC_MSN_AVATARS = [
+      {
+        name: 'Chess Pieces',
+        url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Chess_board_(33345326038).jpg?width=180',
+        fallback: svgToDataUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><defs><linearGradient id="r" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#b91c1c"/><stop offset="100%" stop-color="#450a0a"/></linearGradient></defs><rect width="80" height="80" fill="url(#r)"/><rect x="18" y="60" width="44" height="9" rx="3" fill="#fef3c7" stroke="#78350f" stroke-width="2"/><path d="M26 60 L32 34 L48 34 L54 60 Z" fill="#fde68a" stroke="#78350f" stroke-width="2"/><circle cx="40" cy="24" r="10" fill="#fef3c7" stroke="#78350f" stroke-width="2"/><path d="M40 8 V16 M36 12 H44" stroke="#fef3c7" stroke-width="3" stroke-linecap="round"/></svg>`)
+      },
+      {
+        name: 'Beach Chairs',
+        url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Beach_Chairs_(17825807520).jpg?width=180',
+        fallback: svgToDataUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="44" fill="#38bdf8"/><rect y="44" width="80" height="36" fill="#fde68a"/><path d="M12 24 Q40 2 68 24 Z" fill="#f97316" stroke="#c2410c" stroke-width="2"/><line x1="40" y1="24" x2="40" y2="64" stroke="#78350f" stroke-width="3"/><rect x="18" y="48" width="18" height="14" rx="2" fill="#1e3a8a"/><rect x="44" y="48" width="18" height="14" rx="2" fill="#1e3a8a"/></svg>`)
+      },
+      {
+        name: 'Rocket Launch',
+        url: 'https://commons.wikimedia.org/wiki/Special:FilePath/STS_8_Launch.jpg?width=180',
+        fallback: svgToDataUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="#0f172a"/><path d="M40 10 C50 22 52 44 48 56 H32 C28 44 30 22 40 10Z" fill="#f8fafc" stroke="#475569" stroke-width="2"/><path d="M32 56 Q40 78 48 56 Z" fill="#f97316"/><circle cx="40" cy="34" r="5" fill="#38bdf8"/></svg>`)
+      },
+      {
+        name: 'Rubber Ducky',
+        url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Rubber_Duck_(7250751978).jpg?width=180',
+        fallback: svgToDataUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="#ffffff"/><ellipse cx="42" cy="54" rx="24" ry="15" fill="#fde047" stroke="#ca8a04" stroke-width="2"/><circle cx="30" cy="34" r="14" fill="#fde047" stroke="#ca8a04" stroke-width="2"/><ellipse cx="18" cy="37" rx="7" ry="4" fill="#ef4444" stroke="#991b1b" stroke-width="1.5"/><circle cx="26" cy="30" r="2.6" fill="#1e293b"/><circle cx="25" cy="29" r="1" fill="#fff"/></svg>`)
+      },
+      {
+        name: 'Friendly Dog',
+        url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Jack_Russell_Terrier_-_Portrait.JPG?width=180',
+        fallback: svgToDataUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="#ffffff"/><ellipse cx="18" cy="40" rx="10" ry="16" fill="#78350f"/><ellipse cx="62" cy="40" rx="10" ry="16" fill="#78350f"/><circle cx="40" cy="42" r="22" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/><circle cx="32" cy="36" r="3.2" fill="#1e293b"/><circle cx="48" cy="36" r="3.2" fill="#1e293b"/><ellipse cx="40" cy="48" rx="6" ry="4.5" fill="#1e293b"/></svg>`)
+      },
+      {
+        name: 'Soccer Ball',
+        url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Football_Pallo_valmiina-cropped.jpg?width=180',
+        fallback: svgToDataUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="#16a34a"/><circle cx="40" cy="40" r="28" fill="#ffffff" stroke="#334155" stroke-width="2"/><polygon points="40,26 51,34 47,47 33,47 29,34" fill="#1e293b"/></svg>`)
+      },
+      {
+        name: 'Orange Daisy',
+        url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Orange_gerbera.jpg?width=180',
+        fallback: svgToDataUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="#0ea5e9"/><g transform="translate(40,40)"><g fill="#fb923c" stroke="#c2410c" stroke-width="1.2"><ellipse rx="7" ry="26" transform="rotate(0)"/><ellipse rx="7" ry="26" transform="rotate(30)"/><ellipse rx="7" ry="26" transform="rotate(60)"/><ellipse rx="7" ry="26" transform="rotate(90)"/><ellipse rx="7" ry="26" transform="rotate(120)"/><ellipse rx="7" ry="26" transform="rotate(150)"/></g><circle r="11" fill="#fde047" stroke="#a16207" stroke-width="2"/></g></svg>`)
+      },
+      {
+        name: 'Palm Trees',
+        url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Palm_Trees.jpg?width=180',
+        fallback: svgToDataUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="#38bdf8"/><path d="M36 74 Q38 48 42 32" stroke="#78350f" stroke-width="6" fill="none"/><path d="M42 32 Q22 24 14 36 M42 32 Q58 16 68 26" stroke="#15803d" stroke-width="5" fill="none"/></svg>`)
+      },
+      {
+        name: 'Dirt Bike',
+        url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Motocross.JPG?width=180',
+        fallback: svgToDataUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="#bae6fd"/><circle cx="24" cy="56" r="12" fill="none" stroke="#1e293b" stroke-width="4"/><circle cx="58" cy="56" r="12" fill="none" stroke="#1e293b" stroke-width="4"/><path d="M24 56 L38 38 L52 44 L58 56" stroke="#dc2626" stroke-width="4" fill="none"/></svg>`)
+      }
+    ];
+
+    const EXTRA_CLASSIC_AVATARS = [
+      {
+        name: 'Guest (MSN)',
+        url: svgToDataUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="#e0f2fe"/><circle cx="30" cy="26" r="12" fill="#38bdf8" stroke="#0369a1" stroke-width="2"/><path d="M12 62 C12 46 20 40 30 40 C40 40 48 46 48 62 Z" fill="#38bdf8" stroke="#0369a1" stroke-width="2"/><circle cx="50" cy="30" r="13" fill="#4ade80" stroke="#15803d" stroke-width="2"/><path d="M28 70 C28 52 38 45 50 45 C62 45 72 52 72 70 Z" fill="#4ade80" stroke="#15803d" stroke-width="2"/></svg>`),
+        fallback: ''
+      },
+      {
+        name: 'Robot 2009',
+        url: svgToDataUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="#cbd5e1"/><line x1="40" y1="10" x2="40" y2="24" stroke="#475569" stroke-width="3"/><circle cx="40" cy="10" r="4" fill="#ef4444"/><rect x="18" y="24" width="44" height="38" rx="8" fill="#64748b" stroke="#1e293b" stroke-width="2"/><rect x="25" y="33" width="11" height="9" rx="2" fill="#38bdf8"/><rect x="44" y="33" width="11" height="9" rx="2" fill="#38bdf8"/><rect x="28" y="49" width="24" height="6" rx="2" fill="#e2e8f0"/></svg>`),
+        fallback: ''
+      }
+    ];
+
+    const RETRO_AVATARS = CLASSIC_MSN_AVATARS.map((a) => a.url);
+
+    const BOT_CONTACT = {
+      email: 'bot2009@live.com',
+      nick: 'Messenger Bot 2009',
+      nickColor: '#0066cc',
+      psm: '¡Mándame un ZUMBIDO, un guiño Silly Face o un dibujo! 🎵 Linkin Park - Numb',
+      status: 'online',
+      avatar: CLASSIC_MSN_AVATARS[3].url,
+      isBot: true
+    };
+
+    let currentUser = null; // Perfil del usuario actual
+    let allUsersMap = {};   // Mapa email -> perfil de todos los usuarios en Firestore
+    let allMessages = [];   // Todos los mensajes sincronizados
+    let openChats = {};     // Mapa email -> { el, color }
+    let soundEnabled = true;
+    let isRegisterMode = false;
+    let unsubUsers = null;
+    let unsubMessages = null;
+    let highestZ = 45;
+    let initialLoadDone = false;
+    let seenMessageIds = new Set();
+    let botChatHistory = []; // Historial de conversación con la IA de Messenger Bot 2009
+
+    /* ------------------------------------------------------------------------
+       3. SVGs CLÁSICOS DE WINDOWS LIVE MESSENGER (MUÑEQUITOS VERDE Y AZUL)
+       ------------------------------------------------------------------------ */
+    function getWlmLogoSvg(size = 20) {
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="gBlue${size}" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#bae6fd"/>
+              <stop offset="50%" stop-color="#38bdf8"/>
+              <stop offset="100%" stop-color="#0369a1"/>
+            </radialGradient>
+            <radialGradient id="gGreen${size}" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#d9f99d"/>
+              <stop offset="50%" stop-color="#4ade80"/>
+              <stop offset="100%" stop-color="#15803d"/>
+            </radialGradient>
+          </defs>
+          <!-- Muñequito azul (atrás) -->
+          <circle cx="13" cy="11" r="5.5" fill="url(#gBlue${size})" stroke="#0c4a6e" stroke-width="1"/>
+          <path d="M5 27C5 20.5 8.5 17.5 13 17.5C17.5 17.5 21 20.5 21 27C21 28.5 17.5 29.5 13 29.5C8.5 29.5 5 28.5 5 27Z" fill="url(#gBlue${size})" stroke="#0c4a6e" stroke-width="1"/>
+          <!-- Muñequito verde (adelante) -->
+          <circle cx="23" cy="14" r="6" fill="url(#gGreen${size})" stroke="#14532d" stroke-width="1"/>
+          <path d="M14 31C14 23.8 18 20.5 23 20.5C28 20.5 32 23.8 32 31C32 32.8 28 34 23 34C18 34 14 32.8 14 31Z" fill="url(#gGreen${size})" stroke="#14532d" stroke-width="1"/>
+        </svg>
+      `;
+    }
+
+    function injectLogos() {
+      const slots = [
+        ['title-logo-login', 16],
+        ['banner-logo-login', 24],
+        ['title-logo-main', 16],
+        ['mini-logo-header', 20],
+        ['ad-logo-buddies', 36]
+      ];
+      slots.forEach(([id, sz]) => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = getWlmLogoSvg(sz);
+      });
+    }
+
+    /* ------------------------------------------------------------------------
+       4. MOTOR DE LOS 4 SONIDOS CLÁSICOS DE MSN / WLM
+          1. Correo nuevo (newemail)
+          2. Zumbido!! (nudge)
+          3. Alguien acaba de iniciar sesión (online)
+          4. El chat! (message)
+       ------------------------------------------------------------------------ */
+    const MSN_SOUND_SOURCES = {
+      nudge: [
+        './sounds/zumbido-messenger.mp3',
+        './sounds/nudge.mp3',
+        'https://raw.githubusercontent.com/enesdemirelus/chatApp/main/nudge.mp3',
+        'https://www.myinstants.com/media/sounds/msn-nudge.mp3'
+      ],
+      message: [
+        './sounds/mensaje-messenger.mp3',
+        './sounds/message_sound.mp3',
+        'https://raw.githubusercontent.com/enesdemirelus/chatApp/main/message_sound.mp3',
+        'https://www.myinstants.com/media/sounds/msn-new-message.mp3'
+      ],
+      newemail: [
+        './sounds/correo-nuevo.mp3',
+        './sounds/newemail.mp3',
+        'https://www.myinstants.com/media/sounds/msn-new-mail.mp3'
+      ],
+      online: [
+        './sounds/inicio-sesion.mp3',
+        './sounds/online.mp3',
+        'https://www.myinstants.com/media/sounds/msn-online.mp3'
+      ]
+    };
+
+    const msnAudioPlayers = {
+      nudge: null,
+      message: null,
+      newemail: null,
+      online: null
+    };
+
+    function initMsnSound(type) {
+      try {
+        const savedDataUrl = localStorage.getItem(`wlm_custom_sound_${type}`);
+        if (savedDataUrl) {
+          const customAudio = new Audio(savedDataUrl);
+          customAudio.preload = 'auto';
+          msnAudioPlayers[type] = customAudio;
+          return;
+        }
+      } catch (e) {}
+
+      const urls = MSN_SOUND_SOURCES[type] || [];
+      let idx = 0;
+
+      function tryNext() {
+        if (idx >= urls.length) {
+          msnAudioPlayers[type] = null;
+          return;
+        }
+        const candidate = new Audio(urls[idx]);
+        candidate.preload = 'auto';
+        candidate.addEventListener('canplaythrough', () => {
+          msnAudioPlayers[type] = candidate;
+        }, { once: true });
+        candidate.addEventListener('error', () => {
+          idx++;
+          tryNext();
+        }, { once: true });
+        candidate.load();
+      }
+      tryNext();
+    }
+
+    ['nudge', 'message', 'newemail', 'online'].forEach(initMsnSound);
+
+    function synthesizeMsnSound(type) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+
+        if (type === 'nudge') {
+          // Respaldo sintético de doble ráfaga tipo zumbido
+          const bursts = [0, 0.42];
+          bursts.forEach((offset) => {
+            for (let i = 0; i < 6; i++) {
+              const t = now + offset + i * 0.048;
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(920 - i * 35, t);
+              osc.frequency.exponentialRampToValueAtTime(420, t + 0.042);
+              gain.gain.setValueAtTime(0.001, t);
+              gain.gain.linearRampToValueAtTime(0.22, t + 0.006);
+              gain.gain.exponentialRampToValueAtTime(0.001, t + 0.044);
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start(t);
+              osc.stop(t + 0.048);
+            }
+          });
+        } else if (type === 'message') {
+          // Clásico "ta-da-din" de mensaje nuevo
+          const notes = [
+            { freq: 587.33, start: 0.00, dur: 0.10 },
+            { freq: 783.99, start: 0.09, dur: 0.10 },
+            { freq: 1174.66, start: 0.18, dur: 0.25 }
+          ];
+          notes.forEach((n) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(n.freq, now + n.start);
+            gain.gain.setValueAtTime(0.001, now + n.start);
+            gain.gain.linearRampToValueAtTime(0.18, now + n.start + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + n.start + n.dur);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + n.start);
+            osc.stop(now + n.start + n.dur + 0.03);
+          });
+        } else if (type === 'newemail') {
+          // Melodía clásica "Correo nuevo"
+          const notes = [
+            { freq: 493.88, start: 0.00, dur: 0.16, vol: 0.18 },
+            { freq: 659.25, start: 0.13, dur: 0.16, vol: 0.20 },
+            { freq: 987.77, start: 0.26, dur: 0.48, vol: 0.22 }
+          ];
+          notes.forEach((n) => {
+            const osc = ctx.createOscillator();
+            const overtone = ctx.createOscillator();
+            const gain = ctx.createGain();
+            const overGain = ctx.createGain();
+            osc.type = 'sine';
+            overtone.type = 'triangle';
+            osc.frequency.setValueAtTime(n.freq, now + n.start);
+            overtone.frequency.setValueAtTime(n.freq * 2, now + n.start);
+            overGain.gain.value = 0.28;
+            gain.gain.setValueAtTime(0.0001, now + n.start);
+            gain.gain.linearRampToValueAtTime(n.vol, now + n.start + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.dur);
+            osc.connect(gain);
+            overtone.connect(overGain);
+            overGain.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + n.start);
+            overtone.start(now + n.start);
+            osc.stop(now + n.start + n.dur + 0.05);
+            overtone.stop(now + n.start + n.dur + 0.05);
+          });
+        } else if (type === 'online') {
+          // Melodía clásica "Alguien acaba de iniciar sesión"
+          const notes = [
+            { freq: 392.00, start: 0.00, dur: 0.16, vol: 0.18 },
+            { freq: 493.88, start: 0.12, dur: 0.16, vol: 0.20 },
+            { freq: 587.33, start: 0.24, dur: 0.45, vol: 0.22 }
+          ];
+          notes.forEach((n) => {
+            const osc = ctx.createOscillator();
+            const osc2 = ctx.createOscillator();
+            const gain = ctx.createGain();
+            const g2 = ctx.createGain();
+            osc.type = 'sine';
+            osc2.type = 'sine';
+            osc.frequency.setValueAtTime(n.freq, now + n.start);
+            osc2.frequency.setValueAtTime(n.freq * 1.5, now + n.start);
+            g2.gain.value = 0.18;
+            gain.gain.setValueAtTime(0.0001, now + n.start);
+            gain.gain.linearRampToValueAtTime(n.vol, now + n.start + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.dur);
+            osc.connect(gain);
+            osc2.connect(g2);
+            g2.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + n.start);
+            osc2.start(now + n.start);
+            osc.stop(now + n.start + n.dur + 0.05);
+            osc2.stop(now + n.start + n.dur + 0.05);
+          });
+        } else if (type === 'wink') {
+          // Efecto cómico para guiños
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(340, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.18);
+          osc.frequency.exponentialRampToValueAtTime(520, now + 0.35);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.18, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.4);
+        }
+      } catch (e) {}
+    }
+
+    function playSound(type) {
+      if (!soundEnabled) return;
+      const player = msnAudioPlayers[type];
+      if (player) {
+        try {
+          player.currentTime = 0;
+          const p = player.play();
+          if (p && typeof p.catch === 'function') {
+            p.catch(() => synthesizeMsnSound(type));
+          }
+          return;
+        } catch (e) {}
+      }
+      synthesizeMsnSound(type);
+    }
+
+    function enviarZumbido() {
+      playSound('nudge');
+    }
+
+    function reproducirSonidoMensaje() {
+      playSound('message');
+    }
+
+    function playExtraMsnSound(type) {
+      playSound(type);
+    }
+
+    function uploadCustomMsnSound(type, inputEl) {
+      const file = inputEl?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          localStorage.setItem(`wlm_custom_sound_${type}`, reader.result);
+        } catch (e) {}
+        const a = new Audio(reader.result);
+        a.preload = 'auto';
+        msnAudioPlayers[type] = a;
+        playSound(type);
+        openAllMsnSoundsModal();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function toggleSounds() {
+      soundEnabled = !soundEnabled;
+      const item = document.getElementById('menu-toggle-sound');
+      if (item) {
+        item.textContent = soundEnabled ? '🔊 Sonidos: Activados' : '🔇 Sonidos: Silenciados';
+      }
+    }
+
+    /* ------------------------------------------------------------------------
+       5. EMOTICONOS CLÁSICOS 3D DE MSN ("Mis Emoticonos" - 36 iconos)
+       ------------------------------------------------------------------------ */
+    function makeGlossyFaceSvg(bodyColor, strokeColor, innerMarkup) {
+      return `<svg width="20" height="20" viewBox="0 0 24 24" class="inline-block align-middle" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="f_${bodyColor.replace('#','')}" cx="35%" cy="28%" r="70%">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9"/>
+            <stop offset="32%" stop-color="${bodyColor}"/>
+            <stop offset="100%" stop-color="${strokeColor}"/>
+          </radialGradient>
+        </defs>
+        <circle cx="12" cy="12" r="10" fill="url(#f_${bodyColor.replace('#','')})" stroke="${strokeColor}" stroke-width="1.2"/>
+        <ellipse cx="9.5" cy="7" rx="4.5" ry="2.2" fill="#ffffff" opacity="0.45"/>
+        ${innerMarkup}
+      </svg>`;
+    }
+
+    function makeIconSvg(innerMarkup) {
+      return `<svg width="20" height="20" viewBox="0 0 24 24" class="inline-block align-middle" xmlns="http://www.w3.org/2000/svg">${innerMarkup}</svg>`;
+    }
+
+    const EMOTICONS = [
+      { code: ':)', alt: [':-)'], title: 'Sonrisa', svg: makeGlossyFaceSvg('#fde047', '#b45309', `<circle cx="8.5" cy="10" r="1.4" fill="#1e293b"/><circle cx="15.5" cy="10" r="1.4" fill="#1e293b"/><path d="M7.5 14.5 Q12 18.5 16.5 14.5" stroke="#1e293b" stroke-width="1.6" fill="none" stroke-linecap="round"/>`) },
+      { code: ':D', alt: [':-D', ':d'], title: 'Carcajada', svg: makeGlossyFaceSvg('#fde047', '#b45309', `<circle cx="8.5" cy="9.5" r="1.4" fill="#1e293b"/><circle cx="15.5" cy="9.5" r="1.4" fill="#1e293b"/><path d="M7 13.5 Q12 20 17 13.5 Z" fill="#ffffff" stroke="#1e293b" stroke-width="1.3"/>`) },
+      { code: ';)', alt: [';-)'], title: 'Guiño', svg: makeGlossyFaceSvg('#fde047', '#b45309', `<circle cx="8.5" cy="10" r="1.4" fill="#1e293b"/><path d="M13.8 10 Q15.5 8.5 17.2 10" stroke="#1e293b" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M7.5 14.5 Q12 18 16.5 14.5" stroke="#1e293b" stroke-width="1.6" fill="none" stroke-linecap="round"/>`) },
+      { code: ':O', alt: [':-O', ':o'], title: 'Sorprendido', svg: makeGlossyFaceSvg('#fde047', '#b45309', `<circle cx="8.5" cy="9.5" r="1.4" fill="#1e293b"/><circle cx="15.5" cy="9.5" r="1.4" fill="#1e293b"/><ellipse cx="12" cy="15.5" rx="2.6" ry="3.2" fill="#7f1d1d" stroke="#1e293b" stroke-width="1.2"/>`) },
+      { code: ':P', alt: [':-P', ':p'], title: 'Sacando la lengua', svg: makeGlossyFaceSvg('#fde047', '#b45309', `<circle cx="8.5" cy="9.5" r="1.4" fill="#1e293b"/><circle cx="15.5" cy="9.5" r="1.4" fill="#1e293b"/><path d="M7.5 14 Q12 16.5 16.5 14" stroke="#1e293b" stroke-width="1.5" fill="none"/><path d="M11 15 C11 19 15 19 15 15 Z" fill="#f43f5e" stroke="#9f1239" stroke-width="1"/>`) },
+      { code: '(H)', alt: ['(h)'], title: 'Genial / Gafas', svg: makeGlossyFaceSvg('#fde047', '#b45309', `<rect x="5" y="8" width="6" height="4" rx="1.2" fill="#0f172a"/><rect x="13" y="8" width="6" height="4" rx="1.2" fill="#0f172a"/><line x1="11" y1="9.5" x2="13" y2="9.5" stroke="#0f172a" stroke-width="1.5"/><path d="M8.5 15.5 Q12 18 15.5 15.5" stroke="#1e293b" stroke-width="1.5" fill="none" stroke-linecap="round"/>`) },
+      { code: ':@', alt: [':-@'], title: 'Enojado', svg: makeGlossyFaceSvg('#f87171', '#991b1b', `<path d="M6.5 8 L10.5 10 M17.5 8 L13.5 10" stroke="#1e293b" stroke-width="1.6" stroke-linecap="round"/><circle cx="8.5" cy="11" r="1.2" fill="#1e293b"/><circle cx="15.5" cy="11" r="1.2" fill="#1e293b"/><path d="M8 16.5 Q12 13.5 16 16.5" stroke="#1e293b" stroke-width="1.6" fill="none"/>`) },
+      { code: ':$', alt: [':-$'], title: 'Sonrojado', svg: makeGlossyFaceSvg('#fde047', '#b45309', `<circle cx="8.5" cy="9.5" r="1.3" fill="#1e293b"/><circle cx="15.5" cy="9.5" r="1.3" fill="#1e293b"/><circle cx="6.5" cy="13.5" r="2.2" fill="#fb7185" opacity="0.75"/><circle cx="17.5" cy="13.5" r="2.2" fill="#fb7185" opacity="0.75"/><path d="M9.5 15.5 Q12 14.5 14.5 15.5" stroke="#1e293b" stroke-width="1.4" fill="none"/>`) },
+      { code: ':S', alt: [':-S', ':s'], title: 'Confundido', svg: makeGlossyFaceSvg('#fde047', '#b45309', `<circle cx="8.5" cy="9.5" r="1.4" fill="#1e293b"/><circle cx="15.5" cy="10" r="1.4" fill="#1e293b"/><path d="M7.5 15.5 Q9.5 13.5 11.5 15.5 T16.5 15.5" stroke="#1e293b" stroke-width="1.5" fill="none" stroke-linecap="round"/>`) },
+      { code: ':(', alt: [':-('], title: 'Triste', svg: makeGlossyFaceSvg('#fde047', '#b45309', `<circle cx="8.5" cy="10" r="1.4" fill="#1e293b"/><circle cx="15.5" cy="10" r="1.4" fill="#1e293b"/><path d="M8 16.5 Q12 13 16 16.5" stroke="#1e293b" stroke-width="1.6" fill="none" stroke-linecap="round"/>`) },
+      { code: ":'(", alt: [], title: 'Llorando', svg: makeGlossyFaceSvg('#fde047', '#b45309', `<circle cx="8.5" cy="9.5" r="1.4" fill="#1e293b"/><circle cx="15.5" cy="9.5" r="1.4" fill="#1e293b"/><path d="M7.5 12.5 Q6.5 16 8 17.5" stroke="#38bdf8" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M8.5 16.5 Q12 13.5 15.5 16.5" stroke="#1e293b" stroke-width="1.5" fill="none"/>`) },
+      { code: ':|', alt: [':-|'], title: 'Serio', svg: makeGlossyFaceSvg('#fde047', '#b45309', `<circle cx="8.5" cy="10" r="1.4" fill="#1e293b"/><circle cx="15.5" cy="10" r="1.4" fill="#1e293b"/><line x1="8" y1="15.5" x2="16" y2="15.5" stroke="#1e293b" stroke-width="1.6" stroke-linecap="round"/>`) },
+      { code: '(6)', alt: [], title: 'Diablito', svg: makeGlossyFaceSvg('#ef4444', '#7f1d1d', `<path d="M5 6 L8 9 M19 6 L16 9" stroke="#7f1d1d" stroke-width="2" stroke-linecap="round"/><circle cx="8.5" cy="11" r="1.3" fill="#fef08a"/><circle cx="15.5" cy="11" r="1.3" fill="#fef08a"/><path d="M8 15.5 Q12 18.5 16 15.5" stroke="#1e293b" stroke-width="1.5" fill="none"/>`) },
+      { code: '(A)', alt: ['(a)'], title: 'Ángel', svg: makeGlossyFaceSvg('#fde047', '#b45309', `<ellipse cx="12" cy="4.2" rx="6.5" ry="1.8" fill="none" stroke="#38bdf8" stroke-width="1.6"/><circle cx="8.5" cy="10.5" r="1.3" fill="#1e293b"/><circle cx="15.5" cy="10.5" r="1.3" fill="#1e293b"/><path d="M8.5 15 Q12 18 15.5 15" stroke="#1e293b" stroke-width="1.5" fill="none"/>`) },
+      { code: '8-|', alt: ['B-)'], title: 'Nerd', svg: makeGlossyFaceSvg('#fde047', '#b45309', `<circle cx="8.5" cy="10.5" r="2.8" fill="#ffffff" stroke="#1e293b" stroke-width="1.3"/><circle cx="15.5" cy="10.5" r="2.8" fill="#ffffff" stroke="#1e293b" stroke-width="1.3"/><circle cx="8.5" cy="10.5" r="1" fill="#1e293b"/><circle cx="15.5" cy="10.5" r="1" fill="#1e293b"/><line x1="11.3" y1="10.5" x2="12.7" y2="10.5" stroke="#1e293b" stroke-width="1.3"/><path d="M9 16 Q12 17.5 15 16" stroke="#1e293b" stroke-width="1.4" fill="none"/>`) },
+      { code: '+o(', alt: [], title: 'Mareado', svg: makeGlossyFaceSvg('#a3e635', '#4d7c0f', `<circle cx="8.5" cy="10" r="1.4" fill="#1e293b"/><circle cx="15.5" cy="10" r="1.4" fill="#1e293b"/><path d="M8 16 Q12 13.5 16 16" stroke="#1e293b" stroke-width="1.5" fill="none"/>`) },
+      { code: '<:o)', alt: [], title: 'Fiesta', svg: makeGlossyFaceSvg('#fde047', '#b45309', `<polygon points="12,1 7,8 17,8" fill="#8b5cf6" stroke="#4c1d95" stroke-width="1"/><circle cx="8.5" cy="11.5" r="1.3" fill="#1e293b"/><circle cx="15.5" cy="11.5" r="1.3" fill="#1e293b"/><path d="M8.5 15.5 Q12 18.5 15.5 15.5" stroke="#1e293b" stroke-width="1.5" fill="none"/>`) },
+      { code: '|-)', alt: [], title: 'Con sueño', svg: makeGlossyFaceSvg('#fde047', '#b45309', `<line x1="6.8" y1="10.5" x2="10.2" y2="10.5" stroke="#1e293b" stroke-width="1.5"/><line x1="13.8" y1="10.5" x2="17.2" y2="10.5" stroke="#1e293b" stroke-width="1.5"/><circle cx="12" cy="15.5" r="2.2" fill="#7f1d1d"/>`) },
+      { code: '*-)', alt: [], title: 'Pensando', svg: makeGlossyFaceSvg('#fde047', '#b45309', `<circle cx="8.5" cy="9.5" r="1.3" fill="#1e293b"/><circle cx="15.5" cy="8.8" r="1.3" fill="#1e293b"/><path d="M8.5 15.5 Q12 14.5 15.5 15.5" stroke="#1e293b" stroke-width="1.5" fill="none"/>`) },
+      { code: ':-#', alt: [], title: 'No diré nada', svg: makeGlossyFaceSvg('#fde047', '#b45309', `<circle cx="8.5" cy="9.5" r="1.3" fill="#1e293b"/><circle cx="15.5" cy="9.5" r="1.3" fill="#1e293b"/><path d="M8 14 L16 17 M16 14 L8 17" stroke="#1e293b" stroke-width="1.5"/>`) },
+      { code: '(L)', alt: ['(l)', '<3'], title: 'Corazón', svg: makeIconSvg(`<path d="M12 20.5 C12 20.5 3.5 14.5 3.5 8.8 C3.5 5.8 5.8 3.8 8.3 3.8 C10 3.8 11.4 4.8 12 6.2 C12.6 4.8 14 3.8 15.7 3.8 C18.2 3.8 20.5 5.8 20.5 8.8 C20.5 14.5 12 20.5 12 20.5Z" fill="#ef4444" stroke="#991b1b" stroke-width="1.3"/><ellipse cx="8" cy="7.5" rx="2" ry="1.2" fill="#fff" opacity="0.55"/>`) },
+      { code: '(U)', alt: ['(u)'], title: 'Corazón roto', svg: makeIconSvg(`<path d="M12 20.5 C12 20.5 3.5 14.5 3.5 8.8 C3.5 5.8 5.8 3.8 8.3 3.8 C10 3.8 11.4 4.8 12 6.2 C12.6 4.8 14 3.8 15.7 3.8 C18.2 3.8 20.5 5.8 20.5 8.8 C20.5 14.5 12 20.5 12 20.5Z" fill="#ef4444" stroke="#991b1b" stroke-width="1.3"/><polyline points="12,6 10,11 13.5,13 11,18" stroke="#ffffff" stroke-width="1.6" fill="none"/>`) },
+      { code: '(M)', alt: ['(m)'], title: 'Messenger', svg: getWlmLogoSvg(20) },
+      { code: '(@)', alt: [], title: 'Gato', svg: makeIconSvg(`<polygon points="5,5 9,9 5,11" fill="#475569"/><polygon points="19,5 15,9 19,11" fill="#475569"/><circle cx="12" cy="13" r="7.5" fill="#64748b" stroke="#1e293b" stroke-width="1.2"/><circle cx="9.5" cy="12" r="1.2" fill="#fef08a"/><circle cx="14.5" cy="12" r="1.2" fill="#fef08a"/><polygon points="11,14 13,14 12,15.5" fill="#fda4af"/>`) },
+      { code: '(&)', alt: [], title: 'Perro', svg: makeIconSvg(`<ellipse cx="6" cy="13" rx="3" ry="5" fill="#78350f"/><ellipse cx="18" cy="13" rx="3" ry="5" fill="#78350f"/><circle cx="12" cy="13" r="7" fill="#d97706" stroke="#78350f" stroke-width="1.2"/><circle cx="9.5" cy="12" r="1.2" fill="#1e293b"/><circle cx="14.5" cy="12" r="1.2" fill="#1e293b"/><ellipse cx="12" cy="15" rx="2" ry="1.4" fill="#1e293b"/>`) },
+      { code: '(sn)', alt: [], title: 'Caracol', svg: makeIconSvg(`<path d="M4 17 H18 C20 17 21 15 19 14 H6 Z" fill="#a3e635" stroke="#3f6212" stroke-width="1.1"/><circle cx="12" cy="12" r="5" fill="#d97706" stroke="#78350f" stroke-width="1.2"/><circle cx="12" cy="12" r="2.2" fill="none" stroke="#fef3c7" stroke-width="1.2"/>`) },
+      { code: '(S)', alt: [], title: 'Luna', svg: makeIconSvg(`<path d="M16 4 A8.5 8.5 0 1 0 19 17.5 A6.8 6.8 0 1 1 16 4 Z" fill="#bae6fd" stroke="#0369a1" stroke-width="1.2"/>`) },
+      { code: '(*)', alt: [], title: 'Estrella', svg: makeIconSvg(`<polygon points="12,2.5 14.9,8.5 21.5,9.3 16.7,13.8 17.9,20.5 12,17.2 6.1,20.5 7.3,13.8 2.5,9.3 9.1,8.5" fill="#fde047" stroke="#ca8a04" stroke-width="1.3"/>`) },
+      { code: '(#)', alt: [], title: 'Sol', svg: makeIconSvg(`<circle cx="12" cy="12" r="5.5" fill="#facc15" stroke="#d97706" stroke-width="1.3"/><path d="M12 2 V5 M12 19 V22 M2 12 H5 M19 12 H22 M5 5 L7 7 M17 17 L19 19 M19 5 L17 7 M7 17 L5 19" stroke="#f59e0b" stroke-width="1.6" stroke-linecap="round"/>`) },
+      { code: '(R)', alt: ['(r)'], title: 'Arcoíris', svg: makeIconSvg(`<path d="M3 18 A9 9 0 0 1 21 18" stroke="#ef4444" stroke-width="2.2" fill="none"/><path d="M5.5 18 A6.5 6.5 0 0 1 18.5 18" stroke="#facc15" stroke-width="2.2" fill="none"/><path d="M8 18 A4 4 0 0 1 16 18" stroke="#3b82f6" stroke-width="2.2" fill="none"/>`) },
+      { code: '(K)', alt: ['(k)'], title: 'Beso', svg: makeIconSvg(`<path d="M4 12 C7 8 10 9 12 11 C14 9 17 8 20 12 C17 16 14 17 12 15.5 C10 17 7 16 4 12 Z" fill="#ef4444" stroke="#991b1b" stroke-width="1.2"/>`) },
+      { code: '(F)', alt: ['(f)'], title: 'Rosa', svg: makeIconSvg(`<line x1="12" y1="12" x2="12" y2="21" stroke="#15803d" stroke-width="2"/><circle cx="12" cy="8.5" r="4.5" fill="#ef4444" stroke="#991b1b" stroke-width="1.2"/><path d="M12 16 Q16 14 17 17" stroke="#15803d" stroke-width="1.8" fill="none"/>`) },
+      { code: '(8)', alt: [], title: 'Música', svg: makeIconSvg(`<path d="M9 17 V6 L19 4 V15" stroke="#2563eb" stroke-width="2" fill="none"/><circle cx="7" cy="17.5" r="2.5" fill="#3b82f6"/><circle cx="17" cy="15.5" r="2.5" fill="#3b82f6"/>`) },
+      { code: '(Y)', alt: ['(y)'], title: 'Pulgar arriba', svg: makeIconSvg(`<path d="M7 11 V20 H4 V11 Z M9 11 L12 4 C13.5 4 14 5.5 13.5 8 H18.5 C20 8 20.5 9.5 20 11 L18.5 18 C18 19.5 17 20 15.5 20 H9 Z" fill="#fde047" stroke="#b45309" stroke-width="1.2"/>`) },
+      { code: '(N)', alt: ['(n)'], title: 'Pulgar abajo', svg: makeIconSvg(`<path d="M7 13 V4 H4 V13 Z M9 13 L12 20 C13.5 20 14 18.5 13.5 16 H18.5 C20 16 20.5 14.5 20 13 L18.5 6 C18 4.5 17 4 15.5 4 H9 Z" fill="#fde047" stroke="#b45309" stroke-width="1.2"/>`) },
+      { code: '(C)', alt: ['(c)'], title: 'Café', svg: makeIconSvg(`<rect x="5" y="9" width="11" height="10" rx="2" fill="#ffffff" stroke="#64748b" stroke-width="1.3"/><path d="M16 11 H18.5 C19.8 11 19.8 16 18.5 16 H16" fill="none" stroke="#64748b" stroke-width="1.5"/><path d="M8 6 Q9 4 8 3 M12 6 Q13 4 12 3" stroke="#94a3b8" stroke-width="1.3" fill="none"/>`) }
+    ];
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeRegExp(s) {
+      return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function formatEmoticons(text) {
+      let html = escapeHtml(text);
+      EMOTICONS.forEach((em) => {
+        const codes = [em.code, ...(em.alt || [])];
+        codes.forEach((c) => {
+          const escapedCode = escapeHtml(c);
+          const re = new RegExp(escapeRegExp(escapedCode), 'g');
+          html = html.replace(re, `<span title="${em.title} (${escapedCode})">${em.svg}</span>`);
+        });
+      });
+      return html;
+    }
+
+    /* ------------------------------------------------------------------------
+       6. GUIÑOS CLÁSICOS (WINKS) - INCLUYE "SILLY FACE"
+       ------------------------------------------------------------------------ */
+    const WINKS = [
+      {
+        id: 'wink-silly',
+        name: 'Silly Face',
+        icon: '😜',
+        animClass: 'wink-silly-anim',
+        svg: `
+          <svg width="240" height="210" viewBox="0 0 240 210" xmlns="http://www.w3.org/2000/svg">
+            <rect x="42" y="8" width="9" height="194" rx="3" fill="#0f172a"/>
+            <path d="M51 54 C68 30 92 42 86 68" fill="none" stroke="#0f172a" stroke-width="5" stroke-linecap="round"/>
+            <path d="M51 156 C68 180 92 168 86 142" fill="none" stroke="#0f172a" stroke-width="5" stroke-linecap="round"/>
+            <g transform="translate(122,105)">
+              <circle cx="0" cy="0" r="52" fill="#ffffff" stroke="#0f172a" stroke-width="5"/>
+              <path d="M38 -36 L58 -46 M44 -20 L66 -24 M46 -4 L68 0 M42 14 L64 22 M34 30 L52 44" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>
+              <ellipse cx="14" cy="-18" rx="13" ry="11" fill="#fef9c3" stroke="#0f172a" stroke-width="3.5"/>
+              <circle cx="16" cy="-16" r="4" fill="#0f172a"/>
+              <ellipse cx="14" cy="18" rx="13" ry="11" fill="#fef9c3" stroke="#0f172a" stroke-width="3.5"/>
+              <circle cx="11" cy="16" r="4" fill="#0f172a"/>
+              <path d="M-16 -24 C-32 -8 -32 8 -16 24 C-22 10 -22 -10 -16 -24 Z" fill="#0f172a"/>
+              <path d="M-24 -8 C-40 -14 -40 4 -24 6 Z" fill="#fb7185" stroke="#0f172a" stroke-width="3"/>
+            </g>
+            <ellipse cx="82" cy="72" rx="15" ry="18" fill="#ffffff" stroke="#0f172a" stroke-width="4.5"/>
+            <ellipse cx="82" cy="138" rx="15" ry="18" fill="#ffffff" stroke="#0f172a" stroke-width="4.5"/>
+            <circle cx="176" cy="36" r="4" fill="#0f172a"/>
+            <circle cx="192" cy="54" r="5" fill="#0f172a"/>
+            <circle cx="182" cy="168" r="4" fill="#0f172a"/>
+            <circle cx="164" cy="184" r="5" fill="#0f172a"/>
+          </svg>
+        `
+      },
+      {
+        id: 'wink-knock',
+        name: '¡Toc Toc!',
+        icon: '👊',
+        animClass: 'wink-knock-anim',
+        svg: `<div class="text-center"><div class="text-[96px] leading-none">👊</div><div class="text-xl font-black text-[#0f2942] bg-white/90 px-4 py-1 rounded-full shadow mt-2">¡TOC TOC! ¿HAY ALGUIEN?</div></div>`
+      },
+      {
+        id: 'wink-kiss',
+        name: 'Beso Gigante',
+        icon: '💋',
+        animClass: 'wink-anim',
+        svg: `<div class="text-center"><div class="text-[105px] leading-none">💋</div><div class="text-lg font-extrabold text-pink-600 bg-white/90 px-4 py-1 rounded-full shadow mt-2">¡MUAH!</div></div>`
+      },
+      {
+        id: 'wink-water',
+        name: 'Globo de Agua',
+        icon: '💦',
+        animClass: 'wink-anim',
+        svg: `<div class="text-center"><div class="text-[100px] leading-none">🎈💦</div><div class="text-lg font-extrabold text-sky-600 bg-white/90 px-4 py-1 rounded-full shadow mt-2">¡SPLASH!</div></div>`
+      },
+      {
+        id: 'wink-pig',
+        name: 'Cerdito Feliz',
+        icon: '🐷',
+        animClass: 'wink-anim',
+        svg: `<div class="text-center"><div class="text-[100px] leading-none">🐷✨</div><div class="text-lg font-extrabold text-rose-500 bg-white/90 px-4 py-1 rounded-full shadow mt-2">¡OINK OINK!</div></div>`
+      },
+      {
+        id: 'wink-guitar',
+        name: 'Guitarra Rock',
+        icon: '🎸',
+        animClass: 'wink-anim',
+        svg: `<div class="text-center"><div class="text-[100px] leading-none">🎸🔥</div><div class="text-lg font-extrabold text-amber-600 bg-white/90 px-4 py-1 rounded-full shadow mt-2">¡ROCK & ROLL 2009!</div></div>`
+      }
+    ];
+
+    /* ------------------------------------------------------------------------
+       7. AUTENTICACIÓN, PERFIL Y SINCRONIZACIÓN CON FIRESTORE
+       ------------------------------------------------------------------------ */
+    function showLoginError(msg) {
+      const box = document.getElementById('login-error-box');
+      if (!box) return;
+      if (!msg) {
+        box.classList.add('hidden');
+        box.textContent = '';
+      } else {
+        box.textContent = msg;
+        box.classList.remove('hidden');
+      }
+    }
+
+    function updateLoginAvatarFrame() {
+      const status = document.getElementById('login-status-select')?.value || 'online';
+      const frame = document.getElementById('login-avatar-frame');
+      if (frame) {
+        frame.className = `avatar-frame status-frame-${status} mb-1`;
+      }
+    }
+
+    function completeLoginFlow(email, nick, status) {
+      const cleanEmail = (email || 'nostalgico@hotmail.com').trim().toLowerCase();
+      const defaultNick = cleanEmail.split('@')[0] || 'Usuario2009';
+      const chosenNick = (nick || defaultNick).trim();
+
+      currentUser = {
+        email: cleanEmail,
+        nick: chosenNick,
+        nickColor: '#0f2942',
+        psm: '¡Conectado en Windows Live Messenger 2009! :)',
+        musicMode: false,
+        status: status || 'online',
+        scene: 'scene-classic',
+        avatar: CLASSIC_MSN_AVATARS[3].url,
+        contacts: [BOT_CONTACT.email]
+      };
+
+      // Cargar preferencias locales si existen para este correo
+      try {
+        const saved = localStorage.getItem(`wlm_profile_${cleanEmail}`);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          currentUser = { ...currentUser, ...parsed, status: status || parsed.status || 'online' };
+        }
+      } catch (e) {}
+
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('main-window').classList.remove('hidden');
+
+      renderMyProfile();
+      renderContactsList();
+      syncWithFirebaseInBackground();
+    }
+
+    function saveLocalProfile() {
+      if (!currentUser) return;
+      try {
+        localStorage.setItem(`wlm_profile_${currentUser.email}`, JSON.stringify(currentUser));
+      } catch (e) {}
+    }
+
+    async function syncProfileToFirestore() {
+      if (!currentUser || !db) return;
+      try {
+        const userDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'wlm_users', currentUser.email);
+        await setDoc(userDocRef, {
+          email: currentUser.email,
+          nick: currentUser.nick,
+          nickColor: currentUser.nickColor,
+          psm: currentUser.psm,
+          status: currentUser.status,
+          avatar: currentUser.avatar,
+          scene: currentUser.scene,
+          updatedAt: Date.now()
+        }, { merge: true });
+      } catch (e) {
+        console.warn('Perfil guardado localmente:', e.message);
+      }
+    }
+
+    async function syncWithFirebaseInBackground() {
+      if (!auth || !db || !currentUser) return;
+      try {
+        if (!auth.currentUser) {
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(auth);
+          }
+        }
+        await syncProfileToFirestore();
+
+        if (unsubUsers) unsubUsers();
+        const usersCol = collection(db, 'artifacts', appId, 'public', 'data', 'wlm_users');
+        unsubUsers = onSnapshot(usersCol, (snap) => {
+          const map = {};
+          snap.forEach((d) => {
+            const data = d.data();
+            if (data && data.email) map[data.email.toLowerCase()] = data;
+          });
+          allUsersMap = map;
+          renderContactsList();
+        }, () => {});
+
+        if (unsubMessages) unsubMessages();
+        const msgsCol = collection(db, 'artifacts', appId, 'public', 'data', 'wlm_messages');
+        unsubMessages = onSnapshot(msgsCol, (snap) => {
+          const incoming = [];
+          snap.forEach((d) => {
+            const data = d.data();
+            if (!data) return;
+            const id = d.id;
+            const isMine = currentUser && (data.from === currentUser.email || data.to === currentUser.email);
+            if (!isMine) return;
+            incoming.push({ id, ...data });
+
+            if (initialLoadDone && !seenMessageIds.has(id) && data.to === currentUser.email) {
+              seenMessageIds.add(id);
+              handleIncomingLiveMessage(data);
+            } else {
+              seenMessageIds.add(id);
+            }
+          });
+          incoming.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+          // Mantener mensajes locales del bot + mensajes de Firestore
+          const botMsgs = allMessages.filter((m) => m.from === BOT_CONTACT.email || m.to === BOT_CONTACT.email);
+          const merged = [...botMsgs, ...incoming];
+          const dedup = new Map();
+          merged.forEach((m) => dedup.set(m.id, m));
+          allMessages = Array.from(dedup.values()).sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+          initialLoadDone = true;
+
+          Object.keys(openChats).forEach((peer) => renderChatMessages(peer));
+        }, () => {});
+      } catch (e) {
+        console.warn('Modo offline/demo activo:', e.message);
+      }
+    }
+
+    function handleIncomingLiveMessage(msg) {
+      const sender = allUsersMap[msg.from] || { email: msg.from, nick: msg.fromNick || msg.from, avatar: CLASSIC_MSN_AVATARS[0].url };
+      if (msg.type === 'nudge') {
+        if (!openChats[msg.from]) openChatWith(msg.from);
+        playSound('nudge');
+        shakeChatWindow(msg.from);
+      } else if (msg.type === 'wink') {
+        if (!openChats[msg.from]) openChatWith(msg.from);
+        playWinkInWindow(msg.from, msg.winkId || 'wink-silly');
+      } else {
+        playSound('message');
+        if (!openChats[msg.from]) {
+          showToast(sender.nick, msg.text || 'Te envió un mensaje', sender.avatar, () => openChatWith(msg.from));
+        }
+      }
+    }
+
+    function handleAuthSubmit() {
+      showLoginError('');
+      const emailInput = document.getElementById('input-email');
+      const nickInput = document.getElementById('input-nick');
+      const statusSel = document.getElementById('login-status-select');
+      const btn = document.getElementById('btn-auth-submit');
+
+      let email = (emailInput?.value || '').trim();
+      if (!email) email = 'usuario2009@hotmail.com';
+      if (!email.includes('@')) email = `${email}@hotmail.com`;
+
+      const nick = isRegisterMode ? (nickInput?.value || '').trim() : '';
+      const status = statusSel?.value || 'online';
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Iniciando sesión...';
+      }
+
+      setTimeout(() => {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = 'Iniciar sesión';
+        }
+        completeLoginFlow(email, nick, status);
+      }, 380);
+    }
+
+    function handleQuickDemoLogin() {
+      const status = document.getElementById('login-status-select')?.value || 'online';
+      completeLoginFlow('luisl2009@hotmail.com', '::luisl 2009::', status);
+    }
+
+    function logoutUser() {
+      if (unsubUsers) { unsubUsers(); unsubUsers = null; }
+      if (unsubMessages) { unsubMessages(); unsubMessages = null; }
+      Object.keys(openChats).forEach((email) => closeChatWindow(email));
+      currentUser = null;
+      initialLoadDone = false;
+      seenMessageIds.clear();
+      botChatHistory = [];
+      allMessages = [];
+      document.getElementById('main-window').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+      closeAllDropdowns();
+    }
+
+    /* ------------------------------------------------------------------------
+       8. INTERFAZ DEL PERFIL PRINCIPAL Y LISTA DE CONTACTOS
+       ------------------------------------------------------------------------ */
+    function renderMyProfile() {
+      if (!currentUser) return;
+      const nickEl = document.getElementById('my-nick-display');
+      const statusSel = document.getElementById('my-status-select');
+      const psmInput = document.getElementById('my-psm-input');
+      const avatarImg = document.getElementById('my-avatar-img');
+      const avatarFrame = document.getElementById('my-avatar-frame');
+      const emailBadge = document.getElementById('my-email-badge');
+      const sceneHeader = document.getElementById('main-scene-header');
+
+      if (nickEl) {
+        nickEl.textContent = currentUser.nick;
+        nickEl.style.color = currentUser.nickColor || '#0f2942';
+      }
+      if (statusSel) statusSel.value = currentUser.status || 'online';
+      if (psmInput) psmInput.value = currentUser.psm || '';
+      if (avatarImg) avatarImg.src = currentUser.avatar || CLASSIC_MSN_AVATARS[3].url;
+      if (avatarFrame) avatarFrame.className = `avatar-frame status-frame-${currentUser.status || 'online'} cursor-pointer shrink-0`;
+      if (emailBadge) emailBadge.textContent = currentUser.email;
+      if (sceneHeader) {
+        SCENES.forEach((s) => sceneHeader.classList.remove(s));
+        sceneHeader.classList.add(currentUser.scene || 'scene-classic');
+      }
+
+      // Sincronizar foto de perfil y marco de estado en todas las ventanas de chat abiertas
+      const myAvatarUrl = currentUser.avatar || CLASSIC_MSN_AVATARS[3].url;
+      document.querySelectorAll('.chat-my-avatar-img').forEach((img) => {
+        img.src = myAvatarUrl;
+      });
+      document.querySelectorAll('.chat-my-avatar-frame').forEach((frame) => {
+        frame.className = `avatar-frame status-frame-${currentUser.status || 'online'} chat-my-avatar-frame cursor-pointer`;
+      });
+    }
+
+    function setMyStatus(newStatus) {
+      if (!currentUser) return;
+      currentUser.status = newStatus;
+      saveLocalProfile();
+      renderMyProfile();
+      syncProfileToFirestore();
+      closeAllDropdowns();
+    }
+
+    function setNickColor(color) {
+      if (!currentUser) return;
+      currentUser.nickColor = color;
+      saveLocalProfile();
+      renderMyProfile();
+      syncProfileToFirestore();
+      closeAllDropdowns();
+    }
+
+    function cycleScene() {
+      if (!currentUser) return;
+      const idx = SCENES.indexOf(currentUser.scene || 'scene-classic');
+      currentUser.scene = SCENES[(idx + 1) % SCENES.length];
+      saveLocalProfile();
+      renderMyProfile();
+      syncProfileToFirestore();
+    }
+
+    function editMyNick() {
+      if (!currentUser) return;
+      openModal('Cambiar tu Nickname', `
+        <div class="flex flex-col gap-3">
+          <label class="text-[11.5px] font-semibold text-[#1e3a5f]">Nuevo Nickname:</label>
+          <input id="edit-nick-input" type="text" class="wlm-input w-full" value="${escapeHtml(currentUser.nick)}" />
+          <div class="flex justify-end gap-2">
+            <button onclick="closeModal()" class="aero-button">Cancelar</button>
+            <button onclick="saveMyNickFromModal()" class="aero-button aero-button-primary">Guardar</button>
+          </div>
+        </div>
+      `);
+      setTimeout(() => document.getElementById('edit-nick-input')?.focus(), 50);
+    }
+
+    function saveMyNickFromModal() {
+      const val = (document.getElementById('edit-nick-input')?.value || '').trim();
+      if (val && currentUser) {
+        currentUser.nick = val;
+        saveLocalProfile();
+        renderMyProfile();
+        syncProfileToFirestore();
+      }
+      closeModal();
+    }
+
+    function toggleGroup(group) {
+      const list = document.getElementById(`list-${group}`);
+      const arrow = document.getElementById(`arrow-${group}`);
+      if (!list || !arrow) return;
+      const hidden = list.classList.toggle('hidden');
+      arrow.textContent = hidden ? '▶' : '▼';
+    }
+
+    function getContactProfile(email) {
+      const lower = (email || '').toLowerCase();
+      if (lower === BOT_CONTACT.email) return BOT_CONTACT;
+      if (allUsersMap[lower]) return allUsersMap[lower];
+      return {
+        email: lower,
+        nick: lower.split('@')[0] || lower,
+        nickColor: '#0f2942',
+        psm: '',
+        status: 'offline',
+        avatar: CLASSIC_MSN_AVATARS[0].url
+      };
+    }
+
+    function renderContactsList() {
+      if (!currentUser) return;
+      const listOnline = document.getElementById('list-online');
+      const listOffline = document.getElementById('list-offline');
+      const countOnline = document.getElementById('count-online');
+      const countOffline = document.getElementById('count-offline');
+      if (!listOnline || !listOffline) return;
+
+      const query = (document.getElementById('search-contacts-input')?.value || '').trim().toLowerCase();
+      const contactEmails = new Set([BOT_CONTACT.email, ...(currentUser.contacts || [])]);
+
+      // Incluir usuarios reales sincronizados en Firestore
+      Object.keys(allUsersMap).forEach((em) => {
+        if (em !== currentUser.email) contactEmails.add(em);
+      });
+
+      const onlineArr = [];
+      const offlineArr = [];
+
+      contactEmails.forEach((em) => {
+        const c = getContactProfile(em);
+        if (query && !c.nick.toLowerCase().includes(query) && !c.email.toLowerCase().includes(query)) return;
+        if (c.status === 'offline') offlineArr.push(c);
+        else onlineArr.push(c);
+      });
+
+      if (countOnline) countOnline.textContent = String(onlineArr.length);
+      if (countOffline) countOffline.textContent = String(offlineArr.length);
+
+      const renderRow = (c) => `
+        <div class="contact-row" onclick="openChatWith('${escapeHtml(c.email)}')">
+          <img src="${c.avatar || CLASSIC_MSN_AVATARS[0].url}" class="w-7 h-7 rounded border border-[#95bddf] object-cover bg-white shrink-0" />
+          <span class="status-gem gem-${c.status || 'online'}"></span>
+          <div class="min-w-0 flex-1 leading-tight">
+            <span class="font-semibold text-[11.5px]" style="color:${c.nickColor || '#0f2942'}">${escapeHtml(c.nick)}</span>
+            ${c.psm ? `<span class="text-[10.5px] text-slate-500"> - ${escapeHtml(c.psm)}</span>` : ''}
+          </div>
+        </div>
+      `;
+
+      listOnline.innerHTML = onlineArr.map(renderRow).join('') || '<div class="text-[11px] text-slate-400 px-2 py-1">Nadie conectado</div>';
+      listOffline.innerHTML = offlineArr.map(renderRow).join('') || '<div class="text-[11px] text-slate-400 px-2 py-1">Sin contactos desconectados</div>';
+
+      // Actualizar foto y estado de contactos en ventanas de chat ya abiertas
+      Object.keys(openChats).forEach((peerEmail) => {
+        const chatObj = openChats[peerEmail];
+        const peer = getContactProfile(peerEmail);
+        const peerImg = chatObj.el.querySelector('.chat-peer-avatar-img');
+        const peerFrame = chatObj.el.querySelector('.chat-peer-avatar-frame');
+        if (peerImg && peer.avatar) peerImg.src = peer.avatar;
+        if (peerFrame) peerFrame.className = `avatar-frame status-frame-${peer.status || 'online'} chat-peer-avatar-frame`;
+      });
+    }
+
+    /* ------------------------------------------------------------------------
+       9. VENTANAS DE CHAT FLOTANTES, ZUMBIDOS, GUIÑOS Y ESCRITURA A MANO
+       ------------------------------------------------------------------------ */
+    function bringToFront(el) {
+      highestZ += 1;
+      el.style.zIndex = String(highestZ);
+    }
+
+    function closeChatWindow(peerEmail) {
+      const chatObj = openChats[peerEmail];
+      if (!chatObj) return;
+      chatObj.el.remove();
+      delete openChats[peerEmail];
+    }
+
+    function shakeChatWindow(peerEmail) {
+      const chatObj = openChats[peerEmail];
+      if (!chatObj) return;
+      bringToFront(chatObj.el);
+      chatObj.el.classList.remove('nudge-shake');
+      void chatObj.el.offsetWidth;
+      chatObj.el.classList.add('nudge-shake');
+      setTimeout(() => chatObj.el.classList.remove('nudge-shake'), 900);
+    }
+
+    function playWinkInWindow(peerEmail, winkId) {
+      const chatObj = openChats[peerEmail];
+      if (!chatObj) return;
+      bringToFront(chatObj.el);
+      const wink = WINKS.find((w) => w.id === winkId) || WINKS[0];
+      playSound('wink');
+
+      const overlay = document.createElement('div');
+      overlay.className = 'wink-overlay';
+      overlay.innerHTML = `<div class="${wink.animClass || 'wink-anim'}">${wink.svg}</div>`;
+      chatObj.el.appendChild(overlay);
+      setTimeout(() => overlay.remove(), 2700);
+    }
+
+    function makeDraggable(winEl, handleEl) {
+      if (!winEl || !handleEl) return;
+      let isDragging = false;
+      let startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+      handleEl.addEventListener('mousedown', (e) => {
+        if (e.target.closest('button')) return;
+        isDragging = true;
+        bringToFront(winEl);
+        startX = e.clientX;
+        startY = e.clientY;
+        const rect = winEl.getBoundingClientRect();
+        origLeft = rect.left;
+        origTop = rect.top;
+        e.preventDefault();
+      });
+
+      document.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        winEl.style.left = `${Math.max(0, origLeft + dx)}px`;
+        winEl.style.top = `${Math.max(0, origTop + dy)}px`;
+      });
+
+      document.addEventListener('mouseup', () => {
+        isDragging = false;
+      });
+    }
+
+    function openChatWith(peerEmail) {
+      if (!currentUser) return;
+      const lower = peerEmail.toLowerCase();
+      closeAllDropdowns();
+
+      if (openChats[lower]) {
+        bringToFront(openChats[lower].el);
+        return;
+      }
+
+      const peer = getContactProfile(lower);
+      const safeId = lower.replace(/[^a-z0-9]/gi, '_');
+      const container = document.getElementById('chat-windows-container');
+      if (!container) return;
+
+      const offsetCount = Object.keys(openChats).length;
+      const leftPos = Math.min(window.innerWidth - 540, 385 + offsetCount * 28);
+      const topPos = Math.min(window.innerHeight - 480, 24 + offsetCount * 24);
+
+      const win = document.createElement('div');
+      win.className = 'aero-window chat-window-instance pointer-events-auto fixed flex flex-col';
+      win.style.width = '545px';
+      win.style.height = '495px';
+      win.style.left = `${Math.max(12, leftPos)}px`;
+      win.style.top = `${Math.max(12, topPos)}px`;
+      bringToFront(win);
+
+      const emCellsHtml = EMOTICONS.map((em) => `
+        <button type="button" class="msn-em-cell" title="${em.title} (${escapeHtml(em.code)})" onclick="insertEmoticon('${escapeHtml(lower)}', '${escapeHtml(em.code)}', '${safeId}')">
+          ${em.svg}
+        </button>
+      `).join('');
+
+      const winkItemsHtml = WINKS.map((w) => `
+        <button type="button" class="flex flex-col items-center p-1.5 rounded hover:bg-[#dceefb] border border-transparent hover:border-[#8bbce3]" onclick="sendWink('${escapeHtml(lower)}', '${w.id}', '${safeId}')">
+          <span class="text-2xl">${w.icon}</span>
+          <span class="text-[10px] text-[#0f2942] mt-0.5 truncate max-w-[74px]">${escapeHtml(w.name)}</span>
+        </button>
+      `).join('');
+
+      win.innerHTML = `
+        <div class="aero-titlebar chat-drag-handle">
+          <div class="aero-title-text">
+            ${getWlmLogoSvg(15)}
+            <span>${escapeHtml(peer.nick)} - Conversación</span>
+          </div>
+          <div class="aero-controls">
+            <button class="aero-btn-ctrl" title="Minimizar">—</button>
+            <button class="aero-btn-ctrl" title="Maximizar">▢</button>
+            <button onclick="closeChatWindow('${escapeHtml(lower)}')" class="aero-btn-ctrl aero-btn-close" title="Cerrar">✕</button>
+          </div>
+        </div>
+
+        <!-- Barra superior clásica de conversación WLM -->
+        <div class="wlm-chat-top-toolbar">
+          <button class="wlm-top-tool-btn" onclick="openDirectoryModal()"><span>👥</span><span>Invitar</span></button>
+          <label class="wlm-top-tool-btn cursor-pointer">
+            <span>📁</span><span>Enviar archivos</span>
+            <input type="file" accept="image/*" class="hidden" onchange="sendImageFile('${escapeHtml(lower)}', this)" />
+          </label>
+          <button class="wlm-top-tool-btn" onclick="showToast('Cámara web', 'Solicitando videollamada con ${escapeHtml(peer.nick)}...', '${peer.avatar || CLASSIC_MSN_AVATARS[0].url}')"><span>📷</span><span>Cámara web</span></button>
+          <button class="wlm-top-tool-btn" onclick="sendVoiceClip('${escapeHtml(lower)}')"><span>🎙️</span><span>Audio</span></button>
+          <button class="wlm-top-tool-btn" onclick="openAllMsnSoundsModal()"><span>🎵</span><span>Actividades</span></button>
+          <button class="wlm-top-tool-btn" onclick="sendWink('${escapeHtml(lower)}', 'wink-silly', '${safeId}')"><span>🎲</span><span>Juegos</span></button>
+        </div>
+
+        <!-- Cuerpo de la conversación -->
+        <div class="flex flex-1 min-h-0 bg-gradient-to-b from-[#e4f2fc] to-[#d6eaf9] p-2 gap-2 relative">
+          <!-- Columna izquierda: historial + escritura -->
+          <div class="flex-1 flex flex-col min-w-0 gap-1.5">
+            <!-- Historial -->
+            <div id="chat-history-${safeId}" class="flex-1 chat-bg-classic border border-[#8fb6d8] rounded p-2.5 overflow-y-auto text-[12px] shadow-inner selectable"></div>
+
+            <!-- Barra de herramientas del cuadro de mensaje -->
+            <div class="relative">
+              <!-- Selector de Emoticonos -->
+              <div id="em-picker-${safeId}" class="hidden msn-emoticon-picker absolute bottom-full left-0 mb-1 z-50">
+                <div class="text-[11px] font-bold text-[#0f3b66] mb-1.5 flex items-center justify-between">
+                  <span>Mis Emoticonos</span>
+                  <button type="button" onclick="toggleEmoticonPicker('${safeId}')" class="text-slate-500 hover:text-slate-800">✕</button>
+                </div>
+                <div class="grid grid-cols-9 gap-0.5">${emCellsHtml}</div>
+              </div>
+
+              <!-- Selector de Guiños -->
+              <div id="wink-picker-${safeId}" class="hidden msn-emoticon-picker absolute bottom-full left-12 mb-1 z-50 w-[260px]">
+                <div class="text-[11px] font-bold text-[#0f3b66] mb-1.5 flex items-center justify-between">
+                  <span>Guiños (Winks)</span>
+                  <button type="button" onclick="toggleWinkPicker('${safeId}')" class="text-slate-500 hover:text-slate-800">✕</button>
+                </div>
+                <div class="grid grid-cols-3 gap-1 bg-white p-1.5 rounded border border-[#c9ddf0]">${winkItemsHtml}</div>
+              </div>
+
+              <div class="flex items-center gap-1 bg-gradient-to-b from-[#f3f9fe] to-[#dceefb] border border-[#96bcde] rounded-t px-2 py-1 text-[11px]">
+                <button type="button" onclick="cycleChatColor('${escapeHtml(lower)}')" class="px-1.5 py-0.5 rounded hover:bg-white/80 font-serif font-bold text-[#0f2942]" title="Cambiar color de fuente">A</button>
+                <button type="button" onclick="toggleEmoticonPicker('${safeId}')" class="px-1.5 py-0.5 rounded hover:bg-white/80" title="Mis Emoticonos">😊 ▾</button>
+                <button type="button" onclick="sendVoiceClip('${escapeHtml(lower)}')" class="px-1.5 py-0.5 rounded hover:bg-white/80 flex items-center gap-0.5" title="Enviar Clip de voz">🎙️ Clip de voz</button>
+                <button type="button" onclick="toggleWinkPicker('${safeId}')" class="px-1.5 py-0.5 rounded hover:bg-white/80 flex items-center gap-0.5" title="Enviar un Guiño">😜 Guiños ▾</button>
+                <button type="button" onclick="cycleChatBg('${safeId}')" class="px-1.5 py-0.5 rounded hover:bg-white/80" title="Cambiar fondo del chat">🖼️</button>
+                <button type="button" onclick="sendNudge('${escapeHtml(lower)}')" class="px-1.5 py-0.5 rounded hover:bg-white/80 font-bold text-[#b45309]" title="¡Enviar un Zumbido!">((🫨))</button>
+              </div>
+
+              <!-- Área de entrada: Escribir / Escribir a mano -->
+              <div class="flex bg-white border-x border-b border-[#96bcde] rounded-b p-1.5 gap-1.5">
+                <div id="mode-text-${safeId}" class="flex-1 flex">
+                  <textarea id="chat-input-${safeId}" rows="3" class="w-full resize-none outline-none text-[12px] p-1 selectable" placeholder="Escribe un mensaje aquí... (Enter para enviar)"></textarea>
+                </div>
+                <div id="mode-draw-${safeId}" class="hidden flex-1 flex-col gap-1">
+                  <canvas id="draw-canvas-${safeId}" width="310" height="72" class="w-full h-[72px] border border-[#cbd5e1] rounded bg-[#fffef7] cursor-crosshair touch-none"></canvas>
+                  <div class="flex items-center justify-between text-[10px]">
+                    <div class="flex items-center gap-1">
+                      <button type="button" onclick="setDrawColor('${safeId}', '#0f172a')" class="w-3.5 h-3.5 rounded-full bg-[#0f172a] border border-slate-400"></button>
+                      <button type="button" onclick="setDrawColor('${safeId}', '#dc2626')" class="w-3.5 h-3.5 rounded-full bg-[#dc2626] border border-slate-400"></button>
+                      <button type="button" onclick="setDrawColor('${safeId}', '#2563eb')" class="w-3.5 h-3.5 rounded-full bg-[#2563eb] border border-slate-400"></button>
+                      <button type="button" onclick="setDrawColor('${safeId}', '#16a34a')" class="w-3.5 h-3.5 rounded-full bg-[#16a34a] border border-slate-400"></button>
+                    </div>
+                    <button type="button" onclick="clearDrawCanvas('${safeId}')" class="text-[#0066cc] hover:underline">Limpiar</button>
+                  </div>
+                </div>
+                <div class="flex flex-col gap-1 justify-between shrink-0">
+                  <button type="button" onclick="submitChatInput('${escapeHtml(lower)}', '${safeId}')" class="aero-button px-3 py-2 font-semibold text-[11.5px]">Enviar</button>
+                  <button type="button" onclick="sendNudge('${escapeHtml(lower)}')" class="aero-button px-2 py-0.5 text-[10.5px]" title="Enviar Zumbido">Zumbido</button>
+                </div>
+              </div>
+
+              <!-- Pestañas inferiores Escribir a mano / Escribir -->
+              <div class="flex justify-end gap-1 pr-14">
+                <button id="tab-draw-${safeId}" type="button" onclick="switchInputMode('${safeId}', 'draw')" class="wlm-mode-tab">✍️ Escribir a mano</button>
+                <button id="tab-text-${safeId}" type="button" onclick="switchInputMode('${safeId}', 'text')" class="wlm-mode-tab active">⌨️ Escribir</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Columna derecha: Avatares grandes estilo WLM -->
+          <div class="chat-avatars-col w-[86px] flex flex-col justify-between items-center py-1 shrink-0">
+            <div class="avatar-frame status-frame-${peer.status || 'online'} chat-peer-avatar-frame">
+              <img src="${peer.avatar || CLASSIC_MSN_AVATARS[0].url}" class="w-16 h-16 chat-peer-avatar-img" />
+            </div>
+            <div class="avatar-frame status-frame-${currentUser.status || 'online'} chat-my-avatar-frame cursor-pointer" onclick="openAvatarModal()" title="Cambiar tu imagen para mostrar">
+              <img src="${currentUser.avatar || CLASSIC_MSN_AVATARS[3].url}" class="w-16 h-16 chat-my-avatar-img" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Barra de estado inferior -->
+        <div class="bg-[#e8f4fc] border-t border-[#b4d2ea] px-2.5 py-1 text-[10.5px] text-slate-600 flex items-center justify-between">
+          <span class="chat-typing-text truncate">Conectado con ${escapeHtml(peer.email)}</span>
+        </div>
+      `;
+
+      container.appendChild(win);
+      openChats[lower] = {
+        el: win,
+        safeId,
+        color: '#0f2942',
+        bgIdx: 0,
+        mode: 'text',
+        drawColor: '#0f172a'
+      };
+
+      win.addEventListener('mousedown', () => bringToFront(win));
+      makeDraggable(win, win.querySelector('.chat-drag-handle'));
+      initDrawingCanvas(safeId);
+
+      const textarea = document.getElementById(`chat-input-${safeId}`);
+      textarea?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          submitChatInput(lower, safeId);
+        }
+      });
+
+      renderChatMessages(lower);
+      textarea?.focus();
+    }
+
+    function initDrawingCanvas(safeId) {
+      const canvas = document.getElementById(`draw-canvas-${safeId}`);
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let drawing = false;
+
+      const getPos = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: ((clientX - rect.left) / rect.width) * canvas.width,
+          y: ((clientY - rect.top) / rect.height) * canvas.height
+        };
+      };
+
+      const start = (e) => {
+        drawing = true;
+        const p = getPos(e);
+        const chatEntry = Object.values(openChats).find((c) => c.safeId === safeId);
+        ctx.strokeStyle = chatEntry ? chatEntry.drawColor : '#0f172a';
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+      };
+
+      const move = (e) => {
+        if (!drawing) return;
+        e.preventDefault();
+        const p = getPos(e);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+      };
+
+      const end = () => {
+        drawing = false;
+      };
+
+      canvas.addEventListener('mousedown', start);
+      canvas.addEventListener('mousemove', move);
+      window.addEventListener('mouseup', end);
+      canvas.addEventListener('touchstart', start, { passive: false });
+      canvas.addEventListener('touchmove', move, { passive: false });
+      canvas.addEventListener('touchend', end);
+    }
+
+    function setDrawColor(safeId, color) {
+      const chatEntry = Object.values(openChats).find((c) => c.safeId === safeId);
+      if (chatEntry) chatEntry.drawColor = color;
+    }
+
+    function clearDrawCanvas(safeId) {
+      const canvas = document.getElementById(`draw-canvas-${safeId}`);
+      if (!canvas) return;
+      canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function switchInputMode(safeId, mode) {
+      const chatEntry = Object.values(openChats).find((c) => c.safeId === safeId);
+      if (chatEntry) chatEntry.mode = mode;
+
+      const textBox = document.getElementById(`mode-text-${safeId}`);
+      const drawBox = document.getElementById(`mode-draw-${safeId}`);
+      const tabText = document.getElementById(`tab-text-${safeId}`);
+      const tabDraw = document.getElementById(`tab-draw-${safeId}`);
+
+      if (mode === 'draw') {
+        textBox?.classList.add('hidden');
+        drawBox?.classList.remove('hidden');
+        drawBox?.classList.add('flex');
+        tabDraw?.classList.add('active');
+        tabText?.classList.remove('active');
+      } else {
+        drawBox?.classList.add('hidden');
+        drawBox?.classList.remove('flex');
+        textBox?.classList.remove('hidden');
+        tabText?.classList.add('active');
+        tabDraw?.classList.remove('active');
+      }
+    }
+
+    function toggleEmoticonPicker(safeId) {
+      document.getElementById(`wink-picker-${safeId}`)?.classList.add('hidden');
+      document.getElementById(`em-picker-${safeId}`)?.classList.toggle('hidden');
+    }
+
+    function toggleWinkPicker(safeId) {
+      document.getElementById(`em-picker-${safeId}`)?.classList.add('hidden');
+      document.getElementById(`wink-picker-${safeId}`)?.classList.toggle('hidden');
+    }
+
+    function insertEmoticon(peerEmail, code, safeId) {
+      const textarea = document.getElementById(`chat-input-${safeId}`);
+      if (textarea) {
+        textarea.value += (textarea.value && !textarea.value.endsWith(' ') ? ' ' : '') + code + ' ';
+        textarea.focus();
+      }
+      document.getElementById(`em-picker-${safeId}`)?.classList.add('hidden');
+    }
+
+    function cycleChatColor(peerEmail) {
+      const chatObj = openChats[peerEmail];
+      if (!chatObj) return;
+      const palette = ['#0f2942', '#cc0000', '#0066cc', '#008a2e', '#9900cc', '#c2185b'];
+      const next = palette[(palette.indexOf(chatObj.color) + 1) % palette.length];
+      chatObj.color = next;
+      const input = document.getElementById(`chat-input-${chatObj.safeId}`);
+      if (input) input.style.color = next;
+    }
+
+    function cycleChatBg(safeId) {
+      const chatEntry = Object.values(openChats).find((c) => c.safeId === safeId);
+      const hist = document.getElementById(`chat-history-${safeId}`);
+      if (!chatEntry || !hist) return;
+      const bgs = ['chat-bg-classic', 'chat-bg-hearts', 'chat-bg-koi', 'chat-bg-lavender', 'chat-bg-planets'];
+      hist.classList.remove(bgs[chatEntry.bgIdx]);
+      chatEntry.bgIdx = (chatEntry.bgIdx + 1) % bgs.length;
+      hist.classList.add(bgs[chatEntry.bgIdx]);
+    }
+
+    function submitChatInput(peerEmail, safeId) {
+      const chatObj = openChats[peerEmail];
+      if (!chatObj) return;
+
+      if (chatObj.mode === 'draw') {
+        const canvas = document.getElementById(`draw-canvas-${safeId}`);
+        if (!canvas) return;
+        const dataUrl = canvas.toDataURL('image/png');
+        clearDrawCanvas(safeId);
+        sendChatMessage(peerEmail, 'Dibujo a mano', 'handwriting', { mediaData: dataUrl });
+        return;
+      }
+
+      const textarea = document.getElementById(`chat-input-${safeId}`);
+      const text = (textarea?.value || '').trim();
+      if (!text) return;
+      textarea.value = '';
+      sendChatMessage(peerEmail, text, 'text');
+    }
+
+    function sendImageFile(peerEmail, inputEl) {
+      const file = inputEl?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        sendChatMessage(peerEmail, file.name, 'image', { mediaData: reader.result });
+      };
+      reader.readAsDataURL(file);
+      inputEl.value = '';
+    }
+
+    function sendVoiceClip(peerEmail) {
+      sendChatMessage(peerEmail, 'Clip de voz (0:04)', 'voiceclip');
+    }
+
+    function sendNudge(peerEmail) {
+      playSound('nudge');
+      shakeChatWindow(peerEmail);
+      sendChatMessage(peerEmail, '¡Zumbido!', 'nudge');
+    }
+
+    function sendWink(peerEmail, winkId, safeId) {
+      document.getElementById(`wink-picker-${safeId}`)?.classList.add('hidden');
+      const wink = WINKS.find((w) => w.id === winkId) || WINKS[0];
+      playWinkInWindow(peerEmail, wink.id);
+      sendChatMessage(peerEmail, wink.name, 'wink', { winkId: wink.id });
+    }
+
+    async function sendChatMessage(peerEmail, text, type = 'text', extra = {}) {
+      if (!currentUser) return;
+      const chatObj = openChats[peerEmail];
+      const payload = {
+        id: `local_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        from: currentUser.email,
+        fromNick: currentUser.nick,
+        to: peerEmail,
+        text,
+        type,
+        color: chatObj ? chatObj.color : '#0f2942',
+        timestamp: Date.now(),
+        ...extra
+      };
+
+      allMessages.push(payload);
+      renderChatMessages(peerEmail);
+
+      if (peerEmail === BOT_CONTACT.email) {
+        triggerBotReply(payload);
+        return;
+      }
+
+      if (db && auth?.currentUser) {
+        try {
+          const msgsCol = collection(db, 'artifacts', appId, 'public', 'data', 'wlm_messages');
+          await addDoc(msgsCol, payload);
+        } catch (e) {
+          console.warn('Mensaje guardado solo en sesión local:', e.message);
+        }
+      }
+    }
+
+    function renderChatMessages(peerEmail) {
+      const chatObj = openChats[peerEmail];
+      if (!chatObj || !currentUser) return;
+      const hist = document.getElementById(`chat-history-${chatObj.safeId}`);
+      if (!hist) return;
+
+      const conv = allMessages.filter(
+        (m) =>
+          (m.from === currentUser.email && m.to === peerEmail) ||
+          (m.from === peerEmail && m.to === currentUser.email)
+      );
+
+      if (conv.length === 0) {
+        hist.innerHTML = `<div class="text-[11px] text-slate-400 italic">No hay mensajes aún. ¡Saluda o envía un Zumbido!</div>`;
+        return;
+      }
+
+      hist.innerHTML = conv.map((m) => {
+        const isMe = m.from === currentUser.email;
+        const senderName = isMe ? currentUser.nick : (m.fromNick || getContactProfile(m.from).nick);
+
+        if (m.type === 'nudge') {
+          return `
+            <div class="my-2 py-1 border-y border-dashed border-[#a9c8e2] text-[11.5px] font-bold text-[#0f3b66] bg-[#f0f8ff]/80 px-2 rounded">
+              ${isMe ? '¡Acabas de enviar un zumbido!' : `¡${escapeHtml(senderName)} te acaba de enviar un zumbido!`}
+            </div>
+          `;
+        }
+
+        if (m.type === 'wink') {
+          const w = WINKS.find((item) => item.id === m.winkId) || WINKS[0];
+          return `
+            <div class="my-1.5 text-[11.5px] text-slate-600">
+              <div>${escapeHtml(senderName)} envía un guiño:</div>
+              <div class="pl-2 mt-0.5 flex items-center gap-2">
+                <span class="text-xl">${w.icon}</span>
+                <button onclick="playWinkInWindow('${escapeHtml(peerEmail)}', '${w.id}')" class="text-[#0066cc] underline hover:text-blue-800 font-medium">
+                  Reproducir "${escapeHtml(w.name)}"
+                </button>
+              </div>
+            </div>
+          `;
+        }
+
+        if (m.type === 'handwriting' || m.type === 'image') {
+          return `
+            <div class="mb-2">
+              <div class="text-[11px] text-slate-500">${escapeHtml(senderName)} dice:</div>
+              <div class="pl-3 mt-1">
+                <img src="${m.mediaData}" alt="${escapeHtml(m.text)}" class="max-w-[240px] max-h-[150px] border border-[#b9d4ea] rounded bg-white p-1 shadow-sm" />
+              </div>
+            </div>
+          `;
+        }
+
+        if (m.type === 'voiceclip') {
+          return `
+            <div class="mb-2">
+              <div class="text-[11px] text-slate-500">${escapeHtml(senderName)} envió un clip de voz:</div>
+              <div class="pl-3 mt-0.5">
+                <button onclick="playSound('message')" class="aero-button text-[11px] py-0.5 px-2.5">▶️ Reproducir ${escapeHtml(m.text)}</button>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="mb-1.5">
+            <div class="text-[11px] text-slate-500">${escapeHtml(senderName)} dice:</div>
+            <div class="pl-3 leading-snug break-words" style="color:${m.color || '#0f2942'}">${formatEmoticons(m.text)}</div>
+          </div>
+        `;
+      }).join('');
+
+      hist.scrollTop = hist.scrollHeight;
+    }
+
+    /* ------------------------------------------------------------------------
+       10. MESSENGER BOT 2009 CON INTELIGENCIA ARTIFICIAL (GEMINI)
+       ------------------------------------------------------------------------ */
+    function setBotTypingIndicator(isTyping) {
+      const chatObj = openChats[BOT_CONTACT.email];
+      if (!chatObj) return;
+      const statusEl = chatObj.el.querySelector('.chat-typing-text');
+      if (!statusEl) return;
+      if (isTyping) {
+        statusEl.innerHTML = `<span class="text-[#0f2942] font-medium">✍️ ${escapeHtml(BOT_CONTACT.nick)} está escribiendo un mensaje...</span>`;
+      } else {
+        const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        statusEl.textContent = `Último mensaje recibido a las ${timeStr}.`;
+      }
+    }
+
+    async function callGeminiBot(userMsg) {
+      const apiKey = "";
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const systemPrompt = `Eres "Messenger Bot 2009", un amigo nostálgico, carismático y divertido conectado en Windows Live Messenger en el año 2009.
+Reglas de personalidad y formato:
+- Platica de forma muy natural, cercana y en español (como un amigo real en el MSN de 2009, con mensajes cortos o medianos de chat, sin sonar como asistente formal).
+- El usuario con el que hablas se llama "${currentUser ? currentUser.nick : 'Amigo'}".
+- Usa con naturalidad los códigos de emoticonos clásicos de MSN en tu texto para que se conviertan en iconos 3D: :) :D ;) :P :O (H) (L) (Y) (N) (8) :$ :@ :'( (6) (A) (C) (*) (K) (F).
+- Puedes decidir mandar un zumbido (action: "nudge") si el usuario te manda uno, si te pide un zumbido, si bromean o de vez en cuando para llamar su atención.
+- Puedes decidir mandar un guiño animado (action: "wink") eligiendo winkId entre: "wink-silly", "wink-knock", "wink-kiss", "wink-water", "wink-pig", "wink-guitar".
+- En la mayoría de los mensajes normales usa action: "none".
+- Si el usuario te manda un dibujo hecho en "Escribir a mano" o una foto, comenta específicamente lo que ves en la imagen con humor y buena onda.`;
+
+      const userParts = [];
+      if (userMsg.type === 'nudge') {
+        userParts.push({ text: '[El usuario te acaba de enviar un ZUMBIDO que sacudió tu ventana de Messenger]' });
+      } else if (userMsg.type === 'wink') {
+        userParts.push({ text: `[El usuario te acaba de enviar el guiño animado: "${userMsg.text}"]` });
+      } else if (userMsg.type === 'voiceclip') {
+        userParts.push({ text: '[El usuario te envió un Clip de voz de 4 segundos por Messenger]' });
+      } else if ((userMsg.type === 'handwriting' || userMsg.type === 'image') && userMsg.mediaData && userMsg.mediaData.startsWith('data:image/')) {
+        const mimeMatch = userMsg.mediaData.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+        if (mimeMatch) {
+          userParts.push({ text: userMsg.type === 'handwriting' ? 'Mira lo que te dibujé con la herramienta Escribir a mano de Messenger:' : `Mira esta imagen que te envié (${userMsg.text}):` });
+          userParts.push({
+            inlineData: {
+              mimeType: mimeMatch[1],
+              data: mimeMatch[2]
+            }
+          });
+        } else {
+          userParts.push({ text: `[El usuario envió una imagen: ${userMsg.text}]` });
+        }
+      } else {
+        userParts.push({ text: userMsg.text || 'Hola' });
+      }
+
+      botChatHistory.push({ role: 'user', parts: userParts });
+      if (botChatHistory.length > 20) {
+        botChatHistory = botChatHistory.slice(-20);
+      }
+
+      const payload = {
+        contents: botChatHistory,
+        systemInstruction: {
+          parts: [{ text: systemPrompt }]
+        },
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              reply: { type: "STRING" },
+              action: { type: "STRING", enum: ["none", "nudge", "wink"] },
+              winkId: { type: "STRING" }
+            },
+            required: ["reply", "action"]
+          }
+        }
+      };
+
+      const delays = [1000, 2000, 4000];
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) {
+            if (attempt < delays.length) {
+              await new Promise((r) => setTimeout(r, delays[attempt]));
+              continue;
+            }
+            throw new Error(`HTTP ${response.status}`);
+          }
+
+          const result = await response.json();
+          const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!rawText) throw new Error('Respuesta vacía');
+
+          const parsed = JSON.parse(rawText);
+          botChatHistory.push({ role: 'model', parts: [{ text: rawText }] });
+          return parsed;
+        } catch (err) {
+          if (attempt < delays.length) {
+            await new Promise((r) => setTimeout(r, delays[attempt]));
+            continue;
+          }
+          botChatHistory.pop();
+          return null;
+        }
+      }
+      return null;
+    }
+
+    async function triggerBotReply(userMsg) {
+      if (!currentUser) return;
+      setBotTypingIndicator(true);
+
+      const aiData = await callGeminiBot(userMsg);
+      if (!currentUser) return;
+
+      setBotTypingIndicator(false);
+
+      let replyText = '';
+      let action = 'none';
+      let winkId = 'wink-silly';
+
+      if (aiData && aiData.reply) {
+        replyText = aiData.reply;
+        action = aiData.action || 'none';
+        winkId = aiData.winkId || 'wink-silly';
+      } else {
+        if (userMsg.type === 'nudge') {
+          replyText = '¡Oye, me moviste toda la pantalla! Toma uno de regreso :P';
+          action = 'nudge';
+        } else if (userMsg.type === 'wink') {
+          replyText = '¡Jajaja buenísimo ese guiño! Mira este :D';
+          action = 'wink';
+          winkId = 'wink-silly';
+        } else {
+          replyText = '¡Qué onda! Se me trabó tantito el Internet de 1 Mbps, pero aquí ando conectado :) (H)';
+        }
+      }
+
+      const botMsg = {
+        id: `bot_${Date.now()}`,
+        from: BOT_CONTACT.email,
+        fromNick: BOT_CONTACT.nick,
+        to: currentUser.email,
+        text: replyText,
+        type: 'text',
+        color: '#0066cc',
+        timestamp: Date.now()
+      };
+      allMessages.push(botMsg);
+      playSound('message');
+
+      if (!openChats[BOT_CONTACT.email]) {
+        showToast(BOT_CONTACT.nick, replyText, BOT_CONTACT.avatar, () => openChatWith(BOT_CONTACT.email));
+      } else {
+        renderChatMessages(BOT_CONTACT.email);
+      }
+
+      if (action === 'nudge') {
+        setTimeout(() => {
+          if (!currentUser) return;
+          const nudgeMsg = {
+            id: `bot_nudge_${Date.now()}`,
+            from: BOT_CONTACT.email,
+            fromNick: BOT_CONTACT.nick,
+            to: currentUser.email,
+            text: '¡Zumbido!',
+            type: 'nudge',
+            color: '#0066cc',
+            timestamp: Date.now()
+          };
+          allMessages.push(nudgeMsg);
+          if (!openChats[BOT_CONTACT.email]) openChatWith(BOT_CONTACT.email);
+          playSound('nudge');
+          shakeChatWindow(BOT_CONTACT.email);
+          renderChatMessages(BOT_CONTACT.email);
+        }, 650);
+      } else if (action === 'wink') {
+        const validWink = WINKS.find((w) => w.id === winkId) || WINKS[0];
+        setTimeout(() => {
+          if (!currentUser) return;
+          const winkMsg = {
+            id: `bot_wink_${Date.now()}`,
+            from: BOT_CONTACT.email,
+            fromNick: BOT_CONTACT.nick,
+            to: currentUser.email,
+            text: validWink.name,
+            type: 'wink',
+            winkId: validWink.id,
+            color: '#0066cc',
+            timestamp: Date.now()
+          };
+          allMessages.push(winkMsg);
+          if (!openChats[BOT_CONTACT.email]) openChatWith(BOT_CONTACT.email);
+          playWinkInWindow(BOT_CONTACT.email, validWink.id);
+          renderChatMessages(BOT_CONTACT.email);
+        }, 650);
+      }
+    }
+
+    /* ------------------------------------------------------------------------
+       11. NOTIFICACIONES TOAST, HOTMAIL Y MODALES AERO / MY DISPLAY PICTURE
+       ------------------------------------------------------------------------ */
+    function showToast(title, body, avatarUrl, onClick) {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+
+      const toast = document.createElement('div');
+      toast.className = 'wlm-toast';
+      toast.innerHTML = `
+        <div class="bg-gradient-to-r from-[#bfe2fa] to-[#e6f4fd] px-2.5 py-1 flex items-center justify-between border-b border-[#9ec5e6]">
+          <div class="flex items-center gap-1.5 text-[10.5px] font-semibold text-[#0f3b66]">
+            ${getWlmLogoSvg(14)}
+            <span>Windows Live Messenger</span>
+          </div>
+          <span class="text-[10px] text-slate-500">✕</span>
+        </div>
+        <div class="p-2.5 flex items-center gap-2.5">
+          <img src="${avatarUrl || CLASSIC_MSN_AVATARS[3].url}" class="w-11 h-11 rounded border border-[#7faed4] object-cover bg-white shrink-0" />
+          <div class="min-w-0 flex-1">
+            <div class="font-bold text-[11.5px] text-[#0f2942] truncate">${escapeHtml(title)}</div>
+            <div class="text-[11px] text-[#334155] line-clamp-2">${escapeHtml(body)}</div>
+          </div>
+        </div>
+      `;
+
+      toast.addEventListener('click', () => {
+        toast.remove();
+        if (typeof onClick === 'function') onClick();
+      });
+
+      container.appendChild(toast);
+      setTimeout(() => {
+        if (toast.parentElement) toast.remove();
+      }, 5200);
+    }
+
+    function openModal(title, htmlContent, customClass = '') {
+      const backdrop = document.getElementById('modal-backdrop');
+      const titleEl = document.getElementById('modal-title');
+      const contentEl = document.getElementById('modal-content');
+      if (!backdrop || !titleEl || !contentEl) return;
+
+      titleEl.textContent = title;
+      contentEl.className = customClass || 'bg-[#f4f9fd] p-4 text-[12px]';
+      contentEl.innerHTML = htmlContent;
+      backdrop.classList.remove('hidden');
+      closeAllDropdowns();
+    }
+
+    function closeModal() {
+      document.getElementById('modal-backdrop')?.classList.add('hidden');
+    }
+
+    // Diálogo clásico "My Display Picture" (idéntico al de MSN / WLM)
+    let selectedDpUrl = '';
+    function openAvatarModal() {
+      if (!currentUser) return;
+      const allPics = [...CLASSIC_MSN_AVATARS, ...EXTRA_CLASSIC_AVATARS];
+      selectedDpUrl = currentUser.avatar || CLASSIC_MSN_AVATARS[3].url;
+
+      const listHtml = allPics.map((pic, idx) => `
+        <div class="msn-dp-row ${pic.url === selectedDpUrl ? 'selected' : ''}" data-dp-idx="${idx}" onclick="selectDisplayPicture(${idx})">
+          <img src="${pic.url}" onerror="if('${pic.fallback}') this.src='${pic.fallback}'" alt="${escapeHtml(pic.name)}" />
+          <span class="truncate">${escapeHtml(pic.name)}</span>
+        </div>
+      `).join('');
+
+      openModal('My Display Picture', `
+        <div class="p-3.5 flex flex-col gap-3">
+          <p class="m-0 leading-snug">Select a picture to represent you that others will see in instant message conversations:</p>
+
+          <div class="flex gap-3 items-start">
+            <!-- Lista izquierda -->
+            <div class="msn-dp-listbox flex-1 h-[220px]">
+              <div class="msn-dp-list-header">Display picture</div>
+              <div id="msn-dp-list" class="flex-1 overflow-y-auto">${listHtml}</div>
+            </div>
+
+            <!-- Columna derecha: Browse / Remove / Preview -->
+            <div class="flex flex-col gap-2 items-center w-[124px]">
+              <label class="msn-xp-btn text-center w-full cursor-pointer">
+                Browse...
+                <input type="file" accept="image/*" class="hidden" onchange="uploadCustomDisplayPicture(this)" />
+              </label>
+              <button type="button" onclick="removeDisplayPicture()" class="msn-xp-btn w-full">Remove</button>
+              <div class="self-start text-[11px] mt-1">Preview</div>
+              <div class="msn-dp-preview-box">
+                <img id="msn-dp-preview-img" src="${selectedDpUrl}" alt="Preview" />
+              </div>
+            </div>
+          </div>
+
+          <a href="#" onclick="event.preventDefault(); openAboutModal();" class="text-[#0000ee] underline text-[11px]">Download more pictures...</a>
+
+          <div class="flex justify-center gap-2.5 pt-1">
+            <button type="button" onclick="confirmDisplayPicture()" class="msn-xp-btn msn-xp-btn-default">OK</button>
+            <button type="button" onclick="closeModal()" class="msn-xp-btn">Cancel</button>
+            <button type="button" onclick="openAboutModal()" class="msn-xp-btn">Help</button>
+          </div>
+        </div>
+      `, 'msn-dp-dialog');
+    }
+
+    function selectDisplayPicture(idx) {
+      const allPics = [...CLASSIC_MSN_AVATARS, ...EXTRA_CLASSIC_AVATARS];
+      const pic = allPics[idx];
+      if (!pic) return;
+      selectedDpUrl = pic.url;
+      document.querySelectorAll('#msn-dp-list .msn-dp-row').forEach((row) => {
+        row.classList.toggle('selected', Number(row.dataset.dpIdx) === idx);
+      });
+      const prev = document.getElementById('msn-dp-preview-img');
+      if (prev) {
+        prev.src = pic.url;
+        prev.onerror = () => { if (pic.fallback) prev.src = pic.fallback; };
+      }
+    }
+
+    function uploadCustomDisplayPicture(inputEl) {
+      const file = inputEl?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        selectedDpUrl = reader.result;
+        const prev = document.getElementById('msn-dp-preview-img');
+        if (prev) prev.src = selectedDpUrl;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeDisplayPicture() {
+      selectedDpUrl = EXTRA_CLASSIC_AVATARS[0].url;
+      const prev = document.getElementById('msn-dp-preview-img');
+      if (prev) prev.src = selectedDpUrl;
+    }
+
+    function confirmDisplayPicture() {
+      if (currentUser && selectedDpUrl) {
+        currentUser.avatar = selectedDpUrl;
+        saveLocalProfile();
+        renderMyProfile();
+        syncProfileToFirestore();
+      }
+      closeModal();
+    }
+
+    function openAddContactModal() {
+      openModal('Agregar un contacto', `
+        <div class="flex flex-col gap-3">
+          <p class="m-0 text-[11.5px] text-slate-600">Escribe la dirección de correo electrónico de la persona que deseas agregar a tu lista de Messenger:</p>
+          <input id="add-contact-email" type="email" class="wlm-input w-full" placeholder="amigo@hotmail.com" />
+          <div class="flex justify-end gap-2">
+            <button onclick="closeModal()" class="aero-button">Cancelar</button>
+            <button onclick="confirmAddContact()" class="aero-button aero-button-primary">Agregar contacto</button>
+          </div>
+        </div>
+      `);
+      setTimeout(() => document.getElementById('add-contact-email')?.focus(), 50);
+    }
+
+    function confirmAddContact() {
+      const email = (document.getElementById('add-contact-email')?.value || '').trim().toLowerCase();
+      if (!email || !currentUser) return;
+      if (!currentUser.contacts) currentUser.contacts = [];
+      if (!currentUser.contacts.includes(email)) {
+        currentUser.contacts.push(email);
+        saveLocalProfile();
+      }
+      renderContactsList();
+      closeModal();
+      openChatWith(email);
+    }
+
+    function openDirectoryModal() {
+      const users = Object.values(allUsersMap).filter((u) => !currentUser || u.email !== currentUser.email);
+      const listHtml = users.length
+        ? users.map((u) => `
+            <div class="contact-row bg-white border border-[#cde0f0] mb-1.5" onclick="closeModal(); openChatWith('${escapeHtml(u.email)}')">
+              <img src="${u.avatar || CLASSIC_MSN_AVATARS[0].url}" class="w-8 h-8 rounded border border-[#8fb6d9] object-cover bg-white" />
+              <div class="min-w-0 flex-1">
+                <div class="font-bold text-[11.5px] text-[#0f2942] truncate">${escapeHtml(u.nick)}</div>
+                <div class="text-[10.5px] text-slate-500 truncate">${escapeHtml(u.email)}</div>
+              </div>
+              <span class="aero-button text-[10.5px] px-2 py-0.5">Chatear</span>
+            </div>
+          `).join('')
+        : '<div class="text-center text-slate-500 py-4 text-[11.5px]">Aún no hay otros usuarios conectados. ¡Abre otra pestaña con otro correo para chatear en vivo o platica con <b>Messenger Bot 2009</b>!</div>';
+
+      openModal('Directorio Global de Windows Live', `
+        <div class="flex flex-col gap-2">
+          <div class="max-h-[260px] overflow-y-auto">${listHtml}</div>
+          <div class="flex justify-end">
+            <button onclick="closeModal()" class="aero-button">Cerrar</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function openNudgeSoundModal() {
+      openAllMsnSoundsModal();
+    }
+
+    function openAboutModal() {
+      openModal('Acerca de Windows Live Messenger', `
+        <div class="flex flex-col items-center text-center gap-2.5">
+          ${getWlmLogoSvg(48)}
+          <div class="font-bold text-sm text-[#0f2942]">Windows Live Messenger 2009 (Wave 3)</div>
+          <p class="text-[11.5px] text-slate-600 m-0">
+            Réplica web nostálgica con los 4 sonidos clásicos de MSN, emoticonos 3D, guiños animados, zumbidos, escritura a mano, Hotmail e inteligencia artificial en Messenger Bot 2009.
+          </p>
+          <button onclick="closeModal()" class="aero-button aero-button-primary mt-1">Aceptar</button>
+        </div>
+      `);
+    }
+
+    // Bandeja nostálgica de Windows Live Hotmail
+    let hotmailEmails = [
+      {
+        id: 'mail1',
+        from: 'equipo@windowslive.com',
+        subject: '¡Bienvenido de vuelta a Windows Live Messenger 2009!',
+        body: 'Hola. Tu cuenta de correo está activa y sincronizada. Ya puedes enviar zumbidos, guiños y chatear en tiempo real.',
+        date: 'Hoy, 2009',
+        unread: true
+      },
+      {
+        id: 'mail2',
+        from: 'bot2009@live.com',
+        subject: 'FW: RV: Cadena de la suerte (¡No rompas la cadena!)',
+        body: 'Si no reenvías este correo a 10 contactos de tu Messenger antes de medianoche, tu patito de goma desaparecerá :P ¡Es broma! Escríbeme en el chat.',
+        date: 'Ayer',
+        unread: false
+      }
+    ];
+
+    function updateHotmailBadge() {
+      const badge = document.getElementById('hotmail-unread-badge');
+      if (!badge) return;
+      const unreadCount = hotmailEmails.filter((m) => m.unread).length;
+      badge.textContent = `(${unreadCount})`;
+    }
+
+    function simulateIncomingEmail() {
+      const subjects = [
+        '¡Tienes un nuevo comentario en tu Windows Live Space!',
+        'RV: Fotos del fin de semana (ver_fotos.pps)',
+        'Messenger Bot 2009 te envió una postal de MSN',
+        'Alerta de Windows Live Hotmail: 1 mensaje nuevo'
+      ];
+      const subject = subjects[Math.floor(Math.random() * subjects.length)];
+      hotmailEmails.unshift({
+        id: `mail_${Date.now()}`,
+        from: 'notificaciones@hotmail.com',
+        subject,
+        body: 'Este correo llegó en tiempo real a tu bandeja de Windows Live Hotmail 2009. ¡Qué nostalgia de aquel sonido clásico!',
+        date: 'Justo ahora',
+        unread: true
+      });
+      updateHotmailBadge();
+      playSound('newemail');
+      showToast('Correo nuevo (Hotmail)', subject, CLASSIC_MSN_AVATARS[1].url, () => openHotmailInboxModal());
+    }
+
+    function simulateContactSignIn(name = BOT_CONTACT.nick, avatar = BOT_CONTACT.avatar) {
+      playSound('online');
+      showToast(`${name}`, 'acaba de iniciar sesión.', avatar, () => openChatWith(BOT_CONTACT.email));
+    }
+
+    function openHotmailInboxModal() {
+      hotmailEmails.forEach((m) => { m.unread = false; });
+      updateHotmailBadge();
+
+      const rowsHtml = hotmailEmails.map((m) => `
+        <div class="bg-white border border-[#b9d4ea] rounded p-2.5 mb-2 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-[#0f3b66] text-[11.5px] truncate">${escapeHtml(m.subject)}</span>
+            <span class="text-[10px] text-slate-500 shrink-0">${escapeHtml(m.date)}</span>
+          </div>
+          <div class="text-[10.5px] text-[#0066cc] mb-1">De: ${escapeHtml(m.from)}</div>
+          <div class="text-[11px] text-slate-700 leading-snug">${escapeHtml(m.body)}</div>
+        </div>
+      `).join('');
+
+      openModal('Windows Live Hotmail — Bandeja de entrada', `
+        <div class="flex flex-col gap-2">
+          <div class="flex items-center justify-between bg-[#e5f3fc] border border-[#a9cce8] rounded px-2.5 py-1.5">
+            <span class="text-[11px] font-semibold text-[#0f2942]">📧 ${escapeHtml(currentUser ? currentUser.email : 'usuario@hotmail.com')}</span>
+            <button onclick="simulateIncomingEmail(); closeModal();" class="aero-button text-[11px] py-0.5 px-2">🔔 Simular correo nuevo</button>
+          </div>
+          <div class="max-h-[250px] overflow-y-auto pr-1">${rowsHtml}</div>
+          <div class="flex justify-end mt-1">
+            <button onclick="closeModal()" class="aero-button">Cerrar</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function openAllMsnSoundsModal() {
+      openModal('🎵 Los 4 Sonidos Clásicos de MSN / WLM', `
+        <div class="flex flex-col gap-2.5">
+          <p class="text-[11px] text-[#334155] m-0">
+            Prueba los 4 ruidos típicos del viejo Messenger o carga tu propio archivo MP3 para cada uno:
+          </p>
+
+          <div class="bg-white border border-[#b9d4ea] rounded p-2 flex items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-[#0f2942] text-[11.5px]">1. 📧 Correo nuevo</div>
+              <div class="text-[10px] text-slate-500">Alerta de Windows Live Hotmail</div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="playExtraMsnSound('newemail')" class="aero-button text-[11px] px-2.5 py-1">▶️ Probar</button>
+              <label class="aero-button text-[11px] px-2 py-1 cursor-pointer" title="Subir MP3 de Correo nuevo">
+                📂
+                <input type="file" accept="audio/*" class="hidden" onchange="uploadCustomMsnSound('newemail', this)" />
+              </label>
+            </div>
+          </div>
+
+          <div class="bg-white border border-[#b9d4ea] rounded p-2 flex items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-[#0f2942] text-[11.5px]">2. 🫨 Zumbido!!</div>
+              <div class="text-[10px] text-slate-500">Sacudida de ventana de conversación</div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="playExtraMsnSound('nudge')" class="aero-button text-[11px] px-2.5 py-1">▶️ Probar</button>
+              <label class="aero-button text-[11px] px-2 py-1 cursor-pointer" title="Subir MP3 de Zumbido">
+                📂
+                <input type="file" accept="audio/*" class="hidden" onchange="uploadCustomMsnSound('nudge', this)" />
+              </label>
+            </div>
+          </div>
+
+          <div class="bg-white border border-[#b9d4ea] rounded p-2 flex items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-[#0f2942] text-[11.5px]">3. 🟢 Alguien acaba de iniciar sesión</div>
+              <div class="text-[10px] text-slate-500">Notificación de contacto conectado</div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="simulateContactSignIn()" class="aero-button text-[11px] px-2.5 py-1">▶️ Probar</button>
+              <label class="aero-button text-[11px] px-2 py-1 cursor-pointer" title="Subir MP3 de Inicio de sesión">
+                📂
+                <input type="file" accept="audio/*" class="hidden" onchange="uploadCustomMsnSound('online', this)" />
+              </label>
+            </div>
+          </div>
+
+          <div class="bg-white border border-[#b9d4ea] rounded p-2 flex items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-[#0f2942] text-[11.5px]">4. 💬 El chat! ;D</div>
+              <div class="text-[10px] text-slate-500">Sonido de mensaje nuevo recibido</div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="playExtraMsnSound('message')" class="aero-button text-[11px] px-2.5 py-1">▶️ Probar</button>
+              <label class="aero-button text-[11px] px-2 py-1 cursor-pointer" title="Subir MP3 de Mensaje">
+                📂
+                <input type="file" accept="audio/*" class="hidden" onchange="uploadCustomMsnSound('message', this)" />
+              </label>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-1">
+            <button onclick="simulateIncomingEmail()" class="aero-button text-[11px]">📬 Probar alerta de Correo</button>
+            <button onclick="closeModal()" class="aero-button aero-button-primary">Aceptar</button>
+          </div>
+        </div>
+      `);
+    }
+
+    /* ------------------------------------------------------------------------
+       12. MENÚS DESPLEGABLES, EVENTOS Y ARRANQUE
+       ------------------------------------------------------------------------ */
+    function closeAllDropdowns() {
+      document.querySelectorAll('.wlm-dropdown').forEach((d) => d.classList.remove('open'));
+      document.querySelectorAll('.wlm-menu-item').forEach((i) => i.classList.remove('active'));
+    }
+
+    function setupEventListeners() {
+      document.getElementById('btn-auth-submit')?.addEventListener('click', handleAuthSubmit);
+      document.getElementById('btn-quick-demo')?.addEventListener('click', handleQuickDemoLogin);
+      document.getElementById('btn-close-main')?.addEventListener('click', logoutUser);
+      document.getElementById('login-status-select')?.addEventListener('change', updateLoginAvatarFrame);
+      document.getElementById('btn-cycle-scene')?.addEventListener('click', cycleScene);
+      document.getElementById('search-contacts-input')?.addEventListener('input', renderContactsList);
+
+      document.getElementById('input-email')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') handleAuthSubmit();
+      });
+      document.getElementById('input-password')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') handleAuthSubmit();
+      });
+
+      document.getElementById('btn-toggle-auth-mode')?.addEventListener('click', () => {
+        isRegisterMode = !isRegisterMode;
+        const nickGroup = document.getElementById('register-nick-group');
+        const btn = document.getElementById('btn-toggle-auth-mode');
+        if (nickGroup) nickGroup.classList.toggle('hidden', !isRegisterMode);
+        if (nickGroup) nickGroup.classList.toggle('flex', isRegisterMode);
+        if (btn) btn.textContent = isRegisterMode ? 'Volver al inicio de sesión simple' : 'Personalizar Nickname al entrar';
+      });
+
+      document.getElementById('my-psm-input')?.addEventListener('change', (e) => {
+        if (!currentUser) return;
+        currentUser.psm = e.target.value;
+        saveLocalProfile();
+        syncProfileToFirestore();
+      });
+
+      document.getElementById('btn-toggle-music')?.addEventListener('click', () => {
+        if (!currentUser) return;
+        currentUser.musicMode = !currentUser.musicMode;
+        currentUser.psm = currentUser.musicMode
+          ? '🎵 Escuchando: Evanescence - Bring Me To Life'
+          : '¡Conectado en Windows Live Messenger 2009! :)';
+        saveLocalProfile();
+        renderMyProfile();
+        syncProfileToFirestore();
+      });
+
+      // Menú superior clásico
+      document.querySelectorAll('.wlm-menu-item').forEach((item) => {
+        item.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const targetId = item.dataset.menu;
+          const dropdown = document.getElementById(targetId);
+          const wasOpen = dropdown?.classList.contains('open');
+          closeAllDropdowns();
+          if (dropdown && !wasOpen) {
+            dropdown.classList.add('open');
+            item.classList.add('active');
+          }
+        });
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#wlm-menubar')) closeAllDropdowns();
+      });
+
+      // Disparar automáticamente los sonidos nostálgicos al iniciar sesión
+      let startupAlertsTriggered = false;
+      const mainWinTarget = document.getElementById('main-window');
+      if (mainWinTarget) {
+        const observer = new MutationObserver(() => {
+          const isVisible = !mainWinTarget.classList.contains('hidden');
+          if (isVisible && !startupAlertsTriggered) {
+            startupAlertsTriggered = true;
+            setTimeout(() => {
+              if (currentUser) simulateContactSignIn(BOT_CONTACT.nick, BOT_CONTACT.avatar);
+            }, 1500);
+            setTimeout(() => {
+              if (currentUser) {
+                playSound('newemail');
+                showToast('Correo nuevo (Hotmail)', 'Tienes 1 correo electrónico sin leer', CLASSIC_MSN_AVATARS[1].url, () => openHotmailInboxModal());
+              }
+            }, 5200);
+          } else if (!isVisible) {
+            startupAlertsTriggered = false;
+          }
+        });
+        observer.observe(mainWinTarget, { attributes: true, attributeFilter: ['class'] });
+      }
+    }
+
+    // Exponer funciones al ámbito global para handlers HTML inline
+    window.setMyStatus = setMyStatus;
+    window.logoutUser = logoutUser;
+    window.openAddContactModal = openAddContactModal;
+    window.confirmAddContact = confirmAddContact;
+    window.openDirectoryModal = openDirectoryModal;
+    window.openChatWith = openChatWith;
+    window.closeChatWindow = closeChatWindow;
+    window.toggleSounds = toggleSounds;
+    window.openAllMsnSoundsModal = openAllMsnSoundsModal;
+    window.openNudgeSoundModal = openNudgeSoundModal;
+    window.openAvatarModal = openAvatarModal;
+    window.selectDisplayPicture = selectDisplayPicture;
+    window.uploadCustomDisplayPicture = uploadCustomDisplayPicture;
+    window.removeDisplayPicture = removeDisplayPicture;
+    window.confirmDisplayPicture = confirmDisplayPicture;
+    window.openAboutModal = openAboutModal;
+    window.setNickColor = setNickColor;
+    window.editMyNick = editMyNick;
+    window.saveMyNickFromModal = saveMyNickFromModal;
+    window.openHotmailInboxModal = openHotmailInboxModal;
+    window.simulateIncomingEmail = simulateIncomingEmail;
+    window.simulateContactSignIn = simulateContactSignIn;
+    window.toggleGroup = toggleGroup;
+    window.closeModal = closeModal;
+    window.playSound = playSound;
+    window.playExtraMsnSound = playExtraMsnSound;
+    window.uploadCustomMsnSound = uploadCustomMsnSound;
+    window.enviarZumbido = enviarZumbido;
+    window.reproducirSonidoMensaje = reproducirSonidoMensaje;
+    window.sendImageFile = sendImageFile;
+    window.sendChatMessage = sendChatMessage;
+    window.sendVoiceClip = sendVoiceClip;
+    window.sendNudge = sendNudge;
+    window.sendWink = sendWink;
+    window.playWinkInWindow = playWinkInWindow;
+    window.toggleEmoticonPicker = toggleEmoticonPicker;
+    window.toggleWinkPicker = toggleWinkPicker;
+    window.insertEmoticon = insertEmoticon;
+    window.cycleChatColor = cycleChatColor;
+    window.cycleChatBg = cycleChatBg;
+    window.submitChatInput = submitChatInput;
+    window.switchInputMode = switchInputMode;
+    window.setDrawColor = setDrawColor;
+    window.clearDrawCanvas = clearDrawCanvas;
+
+    // Inicialización al cargar
+    injectLogos();
+    updateHotmailBadge();
+    setupEventListeners();
+  </script>
+</body>
+</html>
